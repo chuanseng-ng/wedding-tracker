@@ -3,6 +3,7 @@ import { inviteKey } from "../lib/eventTargeting.js";
 
 const AUDIENCES = [
   ["all", "All shown"],
+  ["uninvited", "Not yet invited"],
   ["bride", "Bride side"],
   ["groom", "Groom side"],
   ["family", "Family"],
@@ -11,8 +12,10 @@ const AUDIENCES = [
   ["other", "Other"],
 ];
 
-function audienceGuests(primaries, audience) {
+function audienceGuests(primaries, audience, eventId, inviteSet) {
   switch (audience) {
+    case "uninvited": // to the event picked in the bulk bar
+      return primaries.filter((g) => !inviteSet.has(inviteKey(g.id, eventId)));
     case "bride":
     case "groom":
       return primaries.filter((g) => (g.party || "") === audience);
@@ -57,12 +60,12 @@ const styles = `
   .et-empty { font-size: 13px; color: var(--brown); opacity: 0.6; padding: 8px 2px; }
 `;
 
-export default function EventTargeting({ primaries, events, inviteSet, onSetInvited, onBulkInvite }) {
-  const [open, setOpen] = useState(false);
-  const [audience, setAudience] = useState("all");
+export default function EventTargeting({ primaries, events, inviteSet, onSetInvited, onBulkInvite, startUninvited = false }) {
+  const [open, setOpen] = useState(startUninvited);
+  const [audience, setAudience] = useState(startUninvited ? "uninvited" : "all");
   const [bulkEvent, setBulkEvent] = useState(events[0]?.id || "");
 
-  const shown = audienceGuests(primaries, audience);
+  const shown = audienceGuests(primaries, audience, bulkEvent, inviteSet);
   const invitedCount = inviteSet.size;
 
   const applyBulk = (invited) => {
@@ -104,7 +107,7 @@ export default function EventTargeting({ primaries, events, inviteSet, onSetInvi
 
             <div className="et-grid-wrap">
               {shown.length === 0 ? (
-                <div className="et-empty">No guests match this selection.</div>
+                <div className="et-empty">{audience === "uninvited" ? "Everyone is invited to this event." : "No guests match this selection."}</div>
               ) : (
                 <table className="et-grid">
                   <thead>

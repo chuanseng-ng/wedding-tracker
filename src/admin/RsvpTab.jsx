@@ -5,7 +5,7 @@ import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
 import InviteModal from "./InviteModal.jsx";
 import { buildInviteSet } from "../lib/eventTargeting.js";
-import { aggregateEventStats } from "../lib/eventStats.js";
+import { aggregateEventStats, inviteCoverage } from "../lib/eventStats.js";
 import { guestEventRows, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
@@ -102,6 +102,8 @@ const styles = `
   /* Per-event stats + warnings (#78, Phase 6) */
   .rsvp-warn-banner { background: #fff8e6; border: 1px solid rgba(201,168,76,0.4); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--gold-dark); }
   .rsvp-section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); opacity: 0.7; font-weight: 600; margin-bottom: 8px; }
+  .rsvp-uninvited { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rsvp-evstat-base { font-size: 12px; color: var(--brown); opacity: 0.75; margin-top: 3px; }
   .rsvp-evstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .rsvp-evstat-card { background: white; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
   .rsvp-evstat-name { font-size: 14px; font-weight: 600; color: var(--charcoal); }
@@ -149,6 +151,8 @@ export default function RsvpTab({
   const [partyFilter, setPartyFilter] = useState("all");
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
+  // Bumped by the "not invited" notice to reopen the invitations panel on those guests.
+  const [reviewInvites, setReviewInvites] = useState(0);
   const [savingId, setSavingId] = useState(null);
   const [qrTarget, setQrTarget] = useState(null); // { url, title, filename }
   const [showQrSheet, setShowQrSheet] = useState(false);
@@ -168,6 +172,10 @@ export default function RsvpTab({
   // Per-event stats + the meal-event misconfiguration warning (#78, Phase 6).
   const showEventStats = enableSmartRsvp && activeEvents.length > 0;
   const eventStats = showEventStats ? aggregateEventStats(activeEvents, eventRsvps) : [];
+  const coverage = inviteCoverage(activeEvents, primaries, inviteSet);
+  const servesMeal = (ev) => !!ev && (ev.requires_meal || ev.id === primaryMealEventId);
+  // One set of meal numbers: the event cards own them once an event has a meal.
+  const eventsOwnMeals = showEventStats && activeEvents.some(servesMeal);
   const mealEventMissing = enableSmartRsvp
     && activeEvents.some((e) => e.requires_meal)
     && !primaryMealEventId;
@@ -315,6 +323,8 @@ export default function RsvpTab({
         {/* Per-guest event targeting (#78) */}
         {showTargeting && (
           <EventTargeting
+            key={reviewInvites}
+            startUninvited={reviewInvites > 0}
             primaries={primaries}
             events={activeEvents}
             inviteSet={inviteSet}
@@ -336,6 +346,18 @@ export default function RsvpTab({
         {showEventStats && (
           <div>
             <div className="rsvp-section-label">Per-event attendance</div>
+            {coverage.uninvited > 0 && (
+              <div className="rsvp-warn-banner rsvp-uninvited">
+                <span>
+                  {coverage.uninvited} guest{coverage.uninvited !== 1 ? "s aren’t" : " isn’t"} invited to any event
+                  {coverage.uninvitedConfirmed > 0 && ` (${coverage.uninvitedConfirmed} confirmed)`}, so
+                  the counts below leave them out.
+                </span>
+                {showTargeting && (
+                  <button className="rsvp-btn rsvp-btn-cancel" onClick={() => setReviewInvites((n) => n + 1)}>Review invitations</button>
+                )}
+              </div>
+            )}
             <div className="rsvp-evstats">
               {eventStats.map((s) => {
                 const ev = activeEvents.find((e) => e.id === s.eventId);
@@ -344,6 +366,9 @@ export default function RsvpTab({
                     <div className="rsvp-evstat-name">
                       {s.name || "Untitled"}
                       {ev?.start_time && <span className="rsvp-evstat-time">{String(ev.start_time).slice(0, 5)}</span>}
+                    </div>
+                    <div className="rsvp-evstat-base" title="Not counting additional guests">
+                      {coverage.invitedByEvent[s.eventId]} of {primaries.length} guests invited
                     </div>
                     <div className="rsvp-evstat-nums">
                       <div>
@@ -359,11 +384,12 @@ export default function RsvpTab({
                         <div className="rsvp-evstat-numlabel">Pending</div>
                       </div>
                     </div>
-                    {ev?.requires_meal && Object.keys(s.mealCounts).length > 0 && (
+                    {servesMeal(ev) && s.confirmed > 0 && (
                       <div className="rsvp-evstat-meals">
                         {Object.entries(s.mealCounts).map(([m, c]) => (
                           <span key={m} className="rsvp-meal-chip">{m}: {c}</span>
                         ))}
+                        {s.mealsNotSet > 0 && <span className="rsvp-meal-chip">Not set: {s.mealsNotSet}</span>}
                       </div>
                     )}
                   </div>
@@ -383,7 +409,7 @@ export default function RsvpTab({
             <div className="rsvp-stat-big green">{confirmed.length}</div>
             <div className="rsvp-stat-label">Confirmed</div>
             <div className="rsvp-stat-sub">Headcount: {headcount}</div>
-            {Object.keys(mealCounts).length > 0 && (
+            {!eventsOwnMeals && Object.keys(mealCounts).length > 0 && (
               <div className="rsvp-meal-row">
                 {Object.entries(mealCounts).map(([m, c]) => (
                   <span key={m} className="rsvp-meal-chip">

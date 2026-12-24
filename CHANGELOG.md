@@ -9,8 +9,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **The RSVP tab explains why per-event counts differ from the overall totals.** Each event card shows how many guests are invited to it, and a notice counts guests who aren't invited to any event, with a **Review invitations** button that lists them. **Event invitations** gains a **Not yet invited** filter.
 - **The RSVP confirmation screen links to the wedding website**, for guests who scanned their RSVP code first. It shows after a yes or a no, in all six languages, once the wedding page is published. The link leaves out the guest's personal RSVP token.
 - **Dietary notes per event** in a guest's Edit panel, for the meal event and any other event that needs a meal.
+
+### Changed
+
+- **One set of meal counts.** Event cards now show how many people have no meal set, and the **Confirmed** card no longer repeats meal counts when an event has a meal, because it left out additional guests and could disagree.
 
 ### Fixed
 
