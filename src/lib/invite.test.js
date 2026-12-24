@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  buildWeddingSiteLink, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
+  buildWeddingSiteLink, publishedWeddingPath, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
 } from "./invite.js";
 
 const ORIGIN = "https://example.com";
@@ -126,5 +126,16 @@ describe("text fitting", () => {
   });
   it("returns no lines for blank text", () => {
     expect(wrapText("", { width: 7, maxLines: 2, measure })).toEqual([]);
+  });
+});
+
+describe("publishedWeddingPath", () => {
+  it("links to the wedding page once it is published", () => {
+    expect(publishedWeddingPath({ slug: "ann-and-ben", is_published: true })).toBe("/wedding/ann-and-ben");
+  });
+  it("gives no link for a draft page, a missing URL or no wedding", () => {
+    expect(publishedWeddingPath({ slug: "ann-and-ben", is_published: false })).toBe("");
+    expect(publishedWeddingPath({ slug: " ", is_published: true })).toBe("");
+    expect(publishedWeddingPath(null)).toBe("");
   });
 });

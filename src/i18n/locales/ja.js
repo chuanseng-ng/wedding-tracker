@@ -173,6 +173,7 @@ export default {
   "rsvp.confirm.yesMsg": "ご出欠を承りました。{couple} は一緒にお祝いできるのを楽しみにしています。",
   "rsvp.confirm.noMsg": "お知らせいただきありがとうございます。{couple} は残念に思っています。",
   "rsvp.confirm.addToCalendar": "カレンダーに追加",
+  "rsvp.confirm.visitSite": "結婚式のウェブサイトを見る",
 
   "rsvp.err.nameSelect": "上でお名前を入力し、リストから選択してください。",
   "rsvp.err.nameEnter": "お名前を入力してください。",

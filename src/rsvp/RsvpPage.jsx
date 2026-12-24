@@ -12,6 +12,7 @@ import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
 import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../lib/themeTokens.js";
 import { coupleName, partyOrder } from "../lib/coupleName.js";
+import { publishedWeddingPath } from "../lib/invite.js";
 import { buildIcsDataUrl } from "./buildIcs.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
 import { Heart, EnvelopeSimple, LockSimple } from "@phosphor-icons/react";
@@ -152,6 +153,12 @@ const styles = theme + `
     background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
   }
   .rsvp-confirm-detail-row { font-size: 13px; color: var(--brown); line-height: 1.5; }
+  .rsvp-confirm-site {
+    display: block; margin-top: 20px; padding: 13px 20px; border-radius: 50px;
+    border: 1.5px solid var(--gold); color: var(--gold-dark); text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: background 0.15s;
+  }
+  .rsvp-confirm-site:hover { background: var(--warm-white); }
   .rsvp-event-info { font-size: 13px; color: var(--brown); opacity: 0.65; text-align: center; margin-bottom: 6px; line-height: 1.5; }
 
   /* Smart RSVP per-event cards (#78) */
@@ -274,6 +281,9 @@ function ConfirmationView({ name, attending, wedding }) {
   const couple = coupleName(lw, { fallback: t("rsvp.confirm.coupleFallback") });
   const date = wedding?.wedding_date ? formatDate(wedding.wedding_date, dtLocale) : null;
   const venue = wedding?.venue_name || null;
+  // Guests who scanned the RSVP code first may not have seen the wedding page. The
+  // link leaves out their RSVP token, so passing it on never shares their answers.
+  const sitePath = publishedWeddingPath(wedding);
   const icsUrl = attending ? buildIcsDataUrl(wedding, t("rsvp.confirm.eventTitleFallback")) : null;
   return (
     <div className="rsvp-confirm">
@@ -305,6 +315,9 @@ function ConfirmationView({ name, attending, wedding }) {
         >
           📅 {t("rsvp.confirm.addToCalendar")}
         </a>
+      )}
+      {sitePath && (
+        <a className="rsvp-confirm-site" href={sitePath}>{t("rsvp.confirm.visitSite")}</a>
       )}
     </div>
   );

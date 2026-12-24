@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-24] — Event answers stay in step with the overall RSVP
+
+### Added
+
+- **The RSVP confirmation screen links to the wedding website**, for guests who scanned their RSVP code first. It shows after a yes or a no, in all six languages, once the wedding page is published. The link leaves out the guest's personal RSVP token.
+- **Dietary notes per event** in a guest's Edit panel, for the meal event and any other event that needs a meal.
+
+### Fixed
+
+- **Saving a guest's Edit panel could undo a per-event answer.** The panel wrote back the RSVP status, meal and dietary notes it had when it was opened, so a guest just marked as coming could drop out of seating and the wedding-day list. For guests with event invitations the overall status is now read-only and follows the event answers, as do the meal and dietary notes for guests invited to the meal event. A hidden event that still counts towards a guest's status is listed too, marked "(hidden)".
+
+---
+
 ## [2026-12-23] — PINs on digital invites
 
 ### Added

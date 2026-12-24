@@ -4,11 +4,13 @@ import EventTargeting from "./EventTargeting.jsx";
 import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
 import InviteModal from "./InviteModal.jsx";
-import { buildInviteSet, inviteKey } from "../lib/eventTargeting.js";
+import { buildInviteSet } from "../lib/eventTargeting.js";
 import { aggregateEventStats } from "../lib/eventStats.js";
+import { guestEventRows, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
+import { MAX_NOTES, cleanNotes } from "../lib/validation.js";
 import { Icon } from "../shared/icons.jsx";
 
 const MEAL_OPTIONS = ["", "Halal", "Vegetarian", "Normal"];
@@ -113,6 +115,9 @@ const styles = `
   .rsvp-evstat-meals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 
   /* Manual per-event attendance editor inside the edit panel */
+  .rsvp-edit-select:disabled, .rsvp-edit-input:disabled { background: rgba(92,74,42,0.06); opacity: 0.75; cursor: not-allowed; }
+  .rsvp-edit-hint { font-size: 11px; color: var(--brown); opacity: 0.7; line-height: 1.4; }
+  .rsvp-event-edit-diet { flex: 1 1 100%; }
   .rsvp-event-edit { grid-column: 1 / -1; border-top: 1px dashed rgba(201,168,76,0.3); padding-top: 10px; }
   .rsvp-event-edit-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; flex-wrap: wrap; }
   .rsvp-event-edit-name { flex: 1; min-width: 110px; font-size: 13px; color: var(--charcoal); }
@@ -184,22 +189,14 @@ export default function RsvpTab({
     return acc;
   }, {});
 
-  // The editing guest's invited events + their current per-event answer (Phase 6).
-  // Plus-ones inherit their primary's invited set, so resolve eligibility against
-  // the owning primary (a plus-one may not have its own row for a later-added event).
-  const guestEventRows = (g) => {
-    const ownerId = g.primary_guest_id || g.id;
-    return activeEvents
-      .filter((ev) => inviteSet.has(inviteKey(ownerId, ev.id)))
-      .map((ev) => {
-        const row = eventRsvps.find((r) => r.guest_id === g.id && r.event_id === ev.id);
-        return { ev, status: row?.status || "pending", meal: row?.meal_choice || "" };
-      });
-  };
+  // The guest's invited events + their current per-event answers (Phase 6).
+  const eventRowsFor = (g) =>
+    enableSmartRsvp && onSetEventResponse ? guestEventRows(g, events, eventRsvps) : [];
 
   const filtered = guests
     .filter((g) => guestNameMatches(g, search))
-    .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter)
+    // Keep the row being edited: an event answer can move it out of the filter.
+    .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter || g.id === editingId)
     .filter((g) => partyFilter === "all" || (g.party || "") === partyFilter)
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -253,19 +250,8 @@ export default function RsvpTab({
   };
 
   const saveEdit = async (g) => {
-    const patch = {
-      rsvp_status: editForm.rsvp_status,
-      meal_choice: editForm.meal_choice,
-      dietary_notes: editForm.dietary_notes,
-      relationship_group: editForm.relationship_group,
-      friend_subgroup: editForm.relationship_group === "friends" ? editForm.friend_subgroup : "",
-      party: editForm.party,
-      email: editForm.email.trim(),
-      wants_to_speak: editForm.wants_to_speak,
-    };
-    if (editForm.rsvp_status !== (g.rsvp_status || "pending")) {
-      patch.rsvp_at = new Date().toISOString();
-    }
+    const locks = rsvpFieldLocks(eventRowsFor(g), primaryMealEventId);
+    const patch = rsvpEditPatch(editForm, g, locks);
     setSavingId(g.id);
     try {
       const ok = await onUpdate(g.id, patch);
@@ -535,7 +521,10 @@ export default function RsvpTab({
           {filtered.length === 0 ? (
             <div className="rsvp-empty">No guests match this filter</div>
           ) : (
-            filtered.map((g) => (
+            filtered.map((g) => {
+              const evRows = editingId === g.id ? eventRowsFor(g) : [];
+              const locks = rsvpFieldLocks(evRows, primaryMealEventId);
+              return (
               <div key={g.id} className={selected.has(g.id) ? "rsvp-row selected" : "rsvp-row"}>
                 <div className="rsvp-row-main">
                   <input
@@ -628,7 +617,8 @@ export default function RsvpTab({
                       <label className="rsvp-edit-label">RSVP Status</label>
                       <select
                         className="rsvp-edit-select"
-                        value={editForm.rsvp_status}
+                        value={locks.status ? g.rsvp_status || "pending" : editForm.rsvp_status}
+                        disabled={locks.status}
                         onChange={(e) =>
                           setEditForm({ ...editForm, rsvp_status: e.target.value })
                         }
@@ -637,12 +627,14 @@ export default function RsvpTab({
                         <option value="confirmed">Confirmed</option>
                         <option value="declined">Declined</option>
                       </select>
+                      {locks.status && <span className="rsvp-edit-hint">Set by the event answers below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Meal Choice</label>
                       <select
                         className="rsvp-edit-select"
-                        value={editForm.meal_choice}
+                        value={locks.meal ? g.meal_choice || "" : editForm.meal_choice}
+                        disabled={locks.meal}
                         onChange={(e) =>
                           setEditForm({ ...editForm, meal_choice: e.target.value })
                         }
@@ -653,6 +645,7 @@ export default function RsvpTab({
                           </option>
                         ))}
                       </select>
+                      {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Email</label>
@@ -670,12 +663,14 @@ export default function RsvpTab({
                       <label className="rsvp-edit-label">Dietary Notes</label>
                       <input
                         className="rsvp-edit-input"
-                        value={editForm.dietary_notes}
+                        value={locks.meal ? g.dietary_notes || "" : editForm.dietary_notes}
+                        disabled={locks.meal}
                         onChange={(e) =>
                           setEditForm({ ...editForm, dietary_notes: e.target.value })
                         }
                         placeholder="e.g. No pork, Halal…"
                       />
+                      {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Side</label>
@@ -738,14 +733,18 @@ export default function RsvpTab({
 
                     {/* Manual per-event attendance (#78, Phase 6). Writes immediately;
                         the derived RSVP status/meal above follow via the mirror trigger. */}
-                    {enableSmartRsvp && onSetEventResponse && guestEventRows(g).length > 0 && (
+                    {evRows.length > 0 && (
                       <div className="rsvp-event-edit">
                         <label className="rsvp-edit-label">Per-event attendance</label>
-                        {guestEventRows(g).map(({ ev, status, meal }) => (
+                        <div className="rsvp-edit-hint">Changes here save straight away.</div>
+                        {evRows.map(({ ev, status, meal, dietary }) => (
                           <div key={ev.id} className="rsvp-event-edit-row">
-                            <span className="rsvp-event-edit-name">{ev.name || "Untitled"}</span>
+                            <span className="rsvp-event-edit-name">
+                              {ev.name || "Untitled"}{ev.is_active === false && " (hidden)"}
+                            </span>
                             <select
                               className="rsvp-edit-select"
+                              aria-label={`${ev.name || "Untitled"} attendance`}
                               value={status}
                               onChange={(e) => {
                                 const next = e.target.value;
@@ -758,9 +757,10 @@ export default function RsvpTab({
                               <option value="confirmed">Confirmed</option>
                               <option value="declined">Declined</option>
                             </select>
-                            {ev.requires_meal && status === "confirmed" && (
+                            {(ev.requires_meal || ev.id === primaryMealEventId) && status === "confirmed" && (
                               <select
                                 className="rsvp-edit-select"
+                                aria-label={`${ev.name || "Untitled"} meal`}
                                 value={meal}
                                 onChange={(e) => onSetEventResponse(g, ev.id, { meal_choice: e.target.value })}
                               >
@@ -768,6 +768,19 @@ export default function RsvpTab({
                                   <option key={m} value={m}>{m || "Not set"}</option>
                                 ))}
                               </select>
+                            )}
+                            {(ev.id === primaryMealEventId || (ev.requires_meal && status === "confirmed")) && (
+                              <input
+                                className="rsvp-edit-input rsvp-event-edit-diet"
+                                aria-label={`${ev.name || "Untitled"} dietary notes`}
+                                placeholder="Dietary notes, e.g. No pork, Halal…"
+                                maxLength={MAX_NOTES}
+                                defaultValue={dietary}
+                                onBlur={(e) => {
+                                  const next = cleanNotes(e.target.value);
+                                  if (next !== dietary) onSetEventResponse(g, ev.id, { dietary_notes: next });
+                                }}
+                              />
                             )}
                           </div>
                         ))}
@@ -792,7 +805,8 @@ export default function RsvpTab({
                   </div>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

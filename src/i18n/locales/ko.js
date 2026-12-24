@@ -173,6 +173,7 @@ export default {
   "rsvp.confirm.yesMsg": "참석 회신이 확정되었습니다. {couple}가 함께 축하할 날을 손꼽아 기다립니다.",
   "rsvp.confirm.noMsg": "알려주셔서 감사합니다. {couple}가 아쉬워할 거예요.",
   "rsvp.confirm.addToCalendar": "캘린더에 추가",
+  "rsvp.confirm.visitSite": "결혼식 웹사이트 보기",
 
   "rsvp.err.nameSelect": "위에 성함을 입력하고 목록에서 선택해 주세요.",
   "rsvp.err.nameEnter": "성함을 입력해 주세요.",
