@@ -11,6 +11,12 @@ export function buildWeddingSiteLink(origin, slug) {
   return s ? `${origin}/wedding/${encodeURIComponent(s)}` : "";
 }
 
+// Same-site link for guests, empty until the page is published (a draft page
+// would greet them with its "not published" banner).
+export function publishedWeddingPath(wedding) {
+  return wedding?.is_published ? buildWeddingSiteLink("", wedding.slug) : "";
+}
+
 // The printed sheet's card for invites without a name. Before a wedding page URL
 // is saved it falls back to the general RSVP form, labelled as what it opens.
 export function sheetLeadCode(origin, wedding) {

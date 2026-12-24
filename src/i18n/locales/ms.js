@@ -173,6 +173,7 @@ export default {
   "rsvp.confirm.yesMsg": "Kehadiran anda telah disahkan. {couple} tidak sabar untuk meraikannya bersama anda.",
   "rsvp.confirm.noMsg": "Terima kasih kerana memberitahu kami. {couple} akan merindui anda.",
   "rsvp.confirm.addToCalendar": "Tambah ke Kalendar",
+  "rsvp.confirm.visitSite": "Lawati laman web perkahwinan kami",
 
   "rsvp.err.nameSelect": "Sila taip nama anda di atas dan pilih daripada senarai.",
   "rsvp.err.nameEnter": "Sila masukkan nama anda.",

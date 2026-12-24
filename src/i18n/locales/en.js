@@ -179,6 +179,7 @@ export default {
   "rsvp.confirm.yesMsg": "Your RSVP is confirmed. {couple} can't wait to celebrate with you.",
   "rsvp.confirm.noMsg": "Thanks for letting us know. {couple} will miss you.",
   "rsvp.confirm.addToCalendar": "Add to Calendar",
+  "rsvp.confirm.visitSite": "Visit our wedding website",
 
   // Errors
   "rsvp.err.nameSelect": "Please type your name above and select it from the list.",

@@ -15,6 +15,7 @@ import { guestMatchesSearch } from "../lib/guestSearch.js";
 import { resolveDeletion } from "../lib/guestSelection.js";
 import { diffEvents } from "../lib/eventDiff.js";
 import { seedInviteRow } from "../lib/eventTargeting.js";
+import { applyRsvpMirror } from "../lib/eventEdit.js";
 import { Icon } from "../shared/icons.jsx";
 import { theme } from "../shared/theme.js";
 import RsvpTab from "./RsvpTab.jsx";
@@ -1120,9 +1121,11 @@ export default function WeddingTracker() {
       const { data, error } = await supabase
         .from("guest_event_rsvps")
         // responded_at feeds the newest-wins preview in DuplicatesPanel.
-        .select("guest_id, event_id, invited, status, meal_choice, responded_at");
+        .select("guest_id, event_id, invited, status, meal_choice, dietary_notes, responded_at");
       if (error) throw error;
-      setEventRsvps(Array.isArray(data) ? data : []);
+      const rows = Array.isArray(data) ? data : [];
+      setEventRsvps(rows);
+      return rows;
     } catch {
       /* table may not exist yet on un-migrated DBs — leave empty */
     }
@@ -1276,18 +1279,22 @@ export default function WeddingTracker() {
   // Manual per-event attendance logging (#78, Phase 6) — the issue's fallback.
   // Upserts the guest_event_rsvps row (a plus-one may not have one yet for an
   // inherited event); the mirror trigger keeps the legacy guests columns in sync.
-  // `patch` is { status } and/or { meal_choice }. responded_at is only stamped
+  // `patch` is any of { status, meal_choice, dietary_notes }. responded_at is only stamped
   // for a real answer (confirmed/declined) and cleared when reset to pending.
   const setEventResponse = async (guest, eventId, patch) => {
     const stamp = patch.status === "pending" ? { responded_at: null }
       : (patch.status === "confirmed" || patch.status === "declined") ? { responded_at: new Date().toISOString() }
       : {};
+    // Show what the trigger just did without waiting for the next guest poll.
+    const mirror = (rows) => setGuests((prev) => prev.map((g) =>
+      g.id === guest.id ? applyRsvpMirror(g, rows, wedding?.primary_meal_event_id || null) : g));
     if (isDemoMode) {
-      setEventRsvps((prev) => {
-        const exists = prev.some((r) => r.guest_id === guest.id && r.event_id === eventId);
-        if (exists) return prev.map((r) => r.guest_id === guest.id && r.event_id === eventId ? { ...r, ...patch } : r);
-        return [...prev, { guest_id: guest.id, event_id: eventId, invited: true, status: "pending", meal_choice: "", ...patch }];
-      });
+      const isRow = (r) => r.guest_id === guest.id && r.event_id === eventId;
+      const next = eventRsvps.some(isRow)
+        ? eventRsvps.map((r) => (isRow(r) ? { ...r, ...patch, ...stamp } : r))
+        : [...eventRsvps, { guest_id: guest.id, event_id: eventId, invited: true, status: "pending", meal_choice: "", ...patch, ...stamp }];
+      setEventRsvps(next);
+      mirror(next);
       return;
     }
     try {
@@ -1302,7 +1309,8 @@ export default function WeddingTracker() {
           .insert({ guest_id: guest.id, event_id: eventId, invited: true, status: "pending", ...patch, ...stamp });
         if (error) throw error;
       }
-      await loadEventRsvps();
+      const rows = await loadEventRsvps();
+      if (rows) mirror(rows);
     } catch {
       showToast("Could not update attendance — check connection");
     }

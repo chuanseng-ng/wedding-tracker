@@ -173,6 +173,7 @@ export default {
   "rsvp.confirm.yesMsg": "您的回复已确认。{couple} 迫不及待想与您一同庆祝。",
   "rsvp.confirm.noMsg": "感谢您的告知。{couple} 会想念您。",
   "rsvp.confirm.addToCalendar": "添加到日历",
+  "rsvp.confirm.visitSite": "浏览我们的婚礼网站",
 
   "rsvp.err.nameSelect": "请在上方输入您的名字并从列表中选择。",
   "rsvp.err.nameEnter": "请输入您的名字。",
