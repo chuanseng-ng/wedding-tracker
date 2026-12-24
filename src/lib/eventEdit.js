@@ -16,6 +16,10 @@ const list = (v) => (Array.isArray(v) ? v : []);
  *   asked  the event applies to them, so they belong in its counts
  * A saved answer is listed even when the event is hidden or no longer shown to
  * the guest, because it still counts towards their overall status.
+ *
+ * A blank meal or dietary note on the meal event falls back to the overall one.
+ * The mirror trigger keeps the two equal, so they only differ on older data; such
+ * a row carries the values it lacks in `missing`, for eventAnswerWrite to save.
  */
 export function eventAnswers(guests, events, eventRsvps, primaryMealEventId) {
   const saved = new Map();
@@ -38,14 +42,20 @@ export function eventAnswers(guests, events, eventRsvps, primaryMealEventId) {
         // With some events answered, a missing one was never asked: pending. With
         // none answered, the overall RSVP is all we know, so it covers each event.
         const status = own ? own.status : mine ? "pending" : g.rsvp_status || "pending";
-        const overallMeal = !mine && ev.id === primaryMealEventId;
+        const overall = ev.id === primaryMealEventId && (own || !mine);
+        const meal = own?.meal_choice || (overall && status === "confirmed" ? g.meal_choice : "") || "";
+        const dietary = own?.dietary_notes || (overall ? g.dietary_notes : "") || "";
         return {
           ev,
           own: !!own,
           status,
           asked: shown.has(ev.id) || (status === "confirmed" && ev.is_active !== false),
-          meal: own?.meal_choice || (overallMeal && status === "confirmed" ? g.meal_choice : "") || "",
-          dietary: own?.dietary_notes || (overallMeal ? g.dietary_notes : "") || "",
+          meal,
+          dietary,
+          missing: own ? {
+            ...(meal && !own.meal_choice ? { meal_choice: meal } : {}),
+            ...(dietary && !own.dietary_notes ? { dietary_notes: dietary } : {}),
+          } : {},
         };
       });
     return [g.id, rows];
@@ -61,9 +71,10 @@ export function rsvpFieldLocks(rows, primaryMealEventId) {
 }
 
 /**
- * The writes for one per-event edit: rows to insert, plus an update for the
- * edited event when it already has one. The first edit saves the guest's other
- * events as currently shown; otherwise a lone "no" would decline them overall.
+ * The writes for one per-event edit: rows to insert, and updates to saved ones.
+ * The first edit saves the guest's other events as currently shown; otherwise a
+ * lone "no" would decline them overall. Values `missing` from a saved row are
+ * filled in too, or the mirror trigger would copy the blank over the overall one.
  */
 export function eventAnswerWrite(guest, rows, eventId, patch, now = new Date().toISOString()) {
   const stamp = !patch.status ? {} : { responded_at: patch.status === "pending" ? null : now };
@@ -78,7 +89,12 @@ export function eventAnswerWrite(guest, rows, eventId, patch, now = new Date().t
     responded_at: r.status === "pending" ? null : guest.rsvp_at ?? null,
     ...(r.ev.id === eventId ? change : {}),
   }));
-  return { insert, update: rows.some((r) => r.own && r.ev.id === eventId) ? change : null };
+  const updates = rows.filter((r) => r.own)
+    .map((r) => ({ event_id: r.ev.id, patch: { ...r.missing, ...(r.ev.id === eventId ? change : {}) } }))
+    .filter((u) => Object.keys(u.patch).length > 0)
+    // The edit goes last, so a failure in between can't lose a filled-in value.
+    .sort((a, b) => (a.event_id === eventId) - (b.event_id === eventId));
+  return { insert, updates };
 }
 
 /** The `guests` patch for the panel's Save button, leaving out locked fields. */
