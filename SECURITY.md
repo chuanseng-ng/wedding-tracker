@@ -232,8 +232,11 @@ This project is configured so that:
   form *shows*, keyed off the guest-**selected** `relationship_group` — so a
   guest can see any event by picking a different relationship. Do not treat it
   as a secrecy mechanism: event names/times in `get_public_events` remain
-  readable to `anon` regardless. The authoritative per-guest gate is and
-  remains `guest_event_rsvps.invited`.
+  readable to `anon` regardless. Since
+  [`0012_events_for_all_guests.sql`](supabase/migrations/0012_events_for_all_guests.sql)
+  there is no per-guest gate either: every guest is offered every active event
+  that **Show to** leaves visible. Leave an event out of the app if some guests
+  must not know about it.
 
 - **Outbound email hardening.** Guest-controlled fields (name, meal choice,
   dietary notes) are HTML-escaped before interpolation into RSVP/reminder email

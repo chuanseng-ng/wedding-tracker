@@ -1,12 +1,11 @@
 import { useState } from "react";
 import DuplicatesPanel from "./DuplicatesPanel.jsx";
-import EventTargeting from "./EventTargeting.jsx";
+import InvitationLog from "./InvitationLog.jsx";
 import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
 import InviteModal from "./InviteModal.jsx";
-import { buildInviteSet } from "../lib/eventTargeting.js";
-import { aggregateEventStats, inviteCoverage } from "../lib/eventStats.js";
-import { guestEventRows, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
+import { aggregateEventStats } from "../lib/eventStats.js";
+import { eventAnswers, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
@@ -102,7 +101,6 @@ const styles = `
   /* Per-event stats + warnings (#78, Phase 6) */
   .rsvp-warn-banner { background: #fff8e6; border: 1px solid rgba(201,168,76,0.4); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--gold-dark); }
   .rsvp-section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); opacity: 0.7; font-weight: 600; margin-bottom: 8px; }
-  .rsvp-uninvited { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .rsvp-evstat-base { font-size: 12px; color: var(--brown); opacity: 0.75; margin-top: 3px; }
   .rsvp-evstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .rsvp-evstat-card { background: white; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
@@ -143,7 +141,7 @@ const styles = `
 export default function RsvpTab({
   guests, wedding = null, onUpdate, onDelete, onBulkDelete, showToast,
   enableSmartRsvp = false, events = [], eventRsvps = [], primaryMealEventId = null,
-  onSetInvited, onBulkInvite, onSetEventResponse,
+  onMarkInvitationsSent, invitationLogReady = true, onSetEventResponse,
   duplicates = [], onMergeGuests, onDismissDuplicate,
 }) {
   const [search, setSearch] = useState("");
@@ -151,8 +149,6 @@ export default function RsvpTab({
   const [partyFilter, setPartyFilter] = useState("all");
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
-  // Bumped by the "not invited" notice to reopen the invitations panel on those guests.
-  const [reviewInvites, setReviewInvites] = useState(0);
   const [savingId, setSavingId] = useState(null);
   const [qrTarget, setQrTarget] = useState(null); // { url, title, filename }
   const [showQrSheet, setShowQrSheet] = useState(false);
@@ -163,16 +159,13 @@ export default function RsvpTab({
   // primaries (the invitations); headcount counts every confirmed body.
   const primaries = guests.filter((g) => !g.primary_guest_id);
 
-  // Per-guest event targeting (#78, Phase 4). Only primaries are targeted;
-  // plus-ones inherit their primary's invited events at submit time.
   const activeEvents = (events || []).filter((e) => e.is_active !== false);
-  const inviteSet = buildInviteSet(eventRsvps);
-  const showTargeting = enableSmartRsvp && activeEvents.length > 0 && onSetInvited && onBulkInvite;
+  // Every guest's answer per event, from their RSVP details.
+  const answers = enableSmartRsvp ? eventAnswers(guests, events, eventRsvps, primaryMealEventId) : new Map();
 
   // Per-event stats + the meal-event misconfiguration warning (#78, Phase 6).
   const showEventStats = enableSmartRsvp && activeEvents.length > 0;
-  const eventStats = showEventStats ? aggregateEventStats(activeEvents, eventRsvps) : [];
-  const coverage = inviteCoverage(activeEvents, primaries, inviteSet);
+  const eventStats = showEventStats ? aggregateEventStats(activeEvents, answers) : [];
   const servesMeal = (ev) => !!ev && (ev.requires_meal || ev.id === primaryMealEventId);
   // One set of meal numbers: the event cards own them once an event has a meal.
   const eventsOwnMeals = showEventStats && activeEvents.some(servesMeal);
@@ -197,9 +190,7 @@ export default function RsvpTab({
     return acc;
   }, {});
 
-  // The guest's invited events + their current per-event answers (Phase 6).
-  const eventRowsFor = (g) =>
-    enableSmartRsvp && onSetEventResponse ? guestEventRows(g, events, eventRsvps) : [];
+  const eventRowsFor = (g) => (onSetEventResponse && answers.get(g.id)) || [];
 
   const filtered = guests
     .filter((g) => guestNameMatches(g, search))
@@ -320,16 +311,12 @@ export default function RsvpTab({
           onDismiss={onDismissDuplicate}
         />
 
-        {/* Per-guest event targeting (#78) */}
-        {showTargeting && (
-          <EventTargeting
-            key={reviewInvites}
-            startUninvited={reviewInvites > 0}
-            primaries={primaries}
-            events={activeEvents}
-            inviteSet={inviteSet}
-            onSetInvited={onSetInvited}
-            onBulkInvite={onBulkInvite}
+        {/* A record of who has been sent an invitation; no effect on RSVPs or counts */}
+        {onMarkInvitationsSent && (
+          <InvitationLog
+            guests={primaries}
+            available={invitationLogReady}
+            onMarkSent={onMarkInvitationsSent}
           />
         )}
 
@@ -346,18 +333,6 @@ export default function RsvpTab({
         {showEventStats && (
           <div>
             <div className="rsvp-section-label">Per-event attendance</div>
-            {coverage.uninvited > 0 && (
-              <div className="rsvp-warn-banner rsvp-uninvited">
-                <span>
-                  {coverage.uninvited} guest{coverage.uninvited !== 1 ? "s aren’t" : " isn’t"} invited to any event
-                  {coverage.uninvitedConfirmed > 0 && ` (${coverage.uninvitedConfirmed} confirmed)`}, so
-                  the counts below leave them out.
-                </span>
-                {showTargeting && (
-                  <button className="rsvp-btn rsvp-btn-cancel" onClick={() => setReviewInvites((n) => n + 1)}>Review invitations</button>
-                )}
-              </div>
-            )}
             <div className="rsvp-evstats">
               {eventStats.map((s) => {
                 const ev = activeEvents.find((e) => e.id === s.eventId);
@@ -367,9 +342,9 @@ export default function RsvpTab({
                       {s.name || "Untitled"}
                       {ev?.start_time && <span className="rsvp-evstat-time">{String(ev.start_time).slice(0, 5)}</span>}
                     </div>
-                    <div className="rsvp-evstat-base" title="Not counting additional guests">
-                      {coverage.invitedByEvent[s.eventId]} of {primaries.length} guests invited
-                    </div>
+                    {ev?.audience_groups?.length > 0 && (
+                      <div className="rsvp-evstat-base">Asked: {ev.audience_groups.join(", ")}</div>
+                    )}
                     <div className="rsvp-evstat-nums">
                       <div>
                         <div className="rsvp-evstat-num green">{s.confirmed}</div>
@@ -517,7 +492,7 @@ export default function RsvpTab({
         </div>
 
         {/* Bulk actions (#178) — only once something is ticked, and only if
-            the parent can act on it. Same idiom as showTargeting above: gate
+            the parent can act on it. Gate
             the UI on the callback rather than defaulting it to a no-op, so a
             caller that forgets it gets no button instead of a dead one. */}
         {selected.size > 0 && onBulkDelete && (

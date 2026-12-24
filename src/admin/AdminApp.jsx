@@ -14,8 +14,8 @@ import { coupleName, cleanNameOrder } from "../lib/coupleName.js";
 import { guestMatchesSearch } from "../lib/guestSearch.js";
 import { resolveDeletion } from "../lib/guestSelection.js";
 import { diffEvents } from "../lib/eventDiff.js";
-import { seedInviteRow } from "../lib/eventTargeting.js";
-import { applyRsvpMirror } from "../lib/eventEdit.js";
+import { applyRsvpMirror, eventAnswers, eventAnswerWrite } from "../lib/eventEdit.js";
+import { needsSentUpdate } from "../lib/invitationLog.js";
 import { Icon } from "../shared/icons.jsx";
 import { theme } from "../shared/theme.js";
 import RsvpTab from "./RsvpTab.jsx";
@@ -855,7 +855,7 @@ export default function WeddingTracker() {
   const [approveAmount, setApproveAmount] = useState("");
   const [wedding, setWedding] = useState(undefined); // undefined = not fetched, null = no row yet, object = configured
   const [weddingEvents, setWeddingEvents] = useState([]); // smart-RSVP event list (#78)
-  const [eventRsvps, setEventRsvps] = useState([]); // guest_event_rsvps rows for the targeting grid (#78)
+  const [eventRsvps, setEventRsvps] = useState([]); // guests' saved per-event answers (#78)
   const [duplicates, setDuplicates] = useState([]); // near-duplicate guest pairs awaiting review
   const [setupOpen, setSetupOpen] = useState(false);
   // Always an array — one entry for a single-row delete, many for the RSVP
@@ -1151,9 +1151,16 @@ export default function WeddingTracker() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadWedding();
     loadEvents();
-    loadEventRsvps();
     loadDuplicates();
-  }, [loadWedding, loadEvents, loadEventRsvps, loadDuplicates]);
+  }, [loadWedding, loadEvents, loadDuplicates]);
+
+  // Guests are polled but event answers aren't, so refetch them whenever anyone's
+  // RSVP changes. Otherwise the per-event counts lag behind the overall totals.
+  const rsvpVersion = guests.map((g) => `${g.id}:${g.rsvp_status}:${g.rsvp_at}`).join();
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadEventRsvps();
+  }, [loadEventRsvps, rsvpVersion]);
 
   const saveWedding = async (form) => {
     if (isDemoMode) {
@@ -1215,102 +1222,64 @@ export default function WeddingTracker() {
     }
   };
 
-  // Per-guest event targeting (#78, Phase 4) — writes guest_event_rsvps.invited.
-  // guest_event_rsvps has a composite PK, so the generic sb.update/delete (which
-  // key on `id`) don't apply; go through supabase directly.
-  const applyInvite = async (guest, eventId, invited) => {
-    const existing = eventRsvps.find((r) => r.guest_id === guest.id && r.event_id === eventId);
-    if (!invited) {
-      // Un-invite keeps the row (reversible) and just clears eligibility.
-      const { error } = await supabase.from("guest_event_rsvps")
-        .update({ invited: false }).eq("guest_id", guest.id).eq("event_id", eventId);
-      if (error) throw error;
-    } else if (existing) {
-      const { error } = await supabase.from("guest_event_rsvps")
-        .update({ invited: true }).eq("guest_id", guest.id).eq("event_id", eventId);
-      if (error) throw error;
-    } else {
-      // First enrollment: seed status/meal from the guest's legacy RSVP so the
-      // mirror trigger doesn't regress an already-answered guest to pending.
-      const { error } = await supabase.from("guest_event_rsvps").insert({
-        guest_id: guest.id,
-        event_id: eventId,
-        ...seedInviteRow(guest, eventId, wedding?.primary_meal_event_id || null),
-      });
-      if (error) throw error;
+  // Record that invitations were sent (or undo it). Nothing else reads this.
+  const markInvitationsSent = async (list, sent) => {
+    const targets = needsSentUpdate(list, sent);
+    if (targets.length === 0) return;
+    const before = new Map(targets.map((g) => [g.id, g.invitation_sent_at ?? null]));
+    const at = sent ? new Date().toISOString() : null;
+    setGuests((prev) => prev.map((g) => (before.has(g.id) ? { ...g, invitation_sent_at: at } : g)));
+    if (!isDemoMode) {
+      const { error } = await supabase.from("guests")
+        .update({ invitation_sent_at: at }).in("id", [...before.keys()]);
+      if (error) {
+        setGuests((prev) => prev.map((g) => (before.has(g.id) ? { ...g, invitation_sent_at: before.get(g.id) } : g)));
+        showToast("Not saved — check connection");
+        return;
+      }
     }
-  };
-
-  const setGuestInvited = async (guest, eventId, invited) => {
-    if (isDemoMode) {
-      setEventRsvps((prev) => [
-        ...prev.filter((r) => !(r.guest_id === guest.id && r.event_id === eventId)),
-        { guest_id: guest.id, event_id: eventId, invited, status: "pending" },
-      ]);
-      return;
-    }
-    try {
-      await applyInvite(guest, eventId, invited);
-      await loadEventRsvps();
-    } catch {
-      showToast("Could not update invitation — check connection");
-    }
-  };
-
-  const bulkInvite = async (guestList, eventId, invited) => {
-    if (isDemoMode) {
-      const ids = new Set(guestList.map((g) => g.id));
-      setEventRsvps((prev) => [
-        ...prev.filter((r) => !(r.event_id === eventId && ids.has(r.guest_id))),
-        ...guestList.map((g) => ({ guest_id: g.id, event_id: eventId, invited, status: "pending" })),
-      ]);
-      showToast(`${invited ? "Invited" : "Removed"} ${guestList.length}`);
-      return;
-    }
-    try {
-      for (const g of guestList) await applyInvite(g, eventId, invited);
-      await loadEventRsvps();
-      showToast(`${invited ? "Invited" : "Removed"} ${guestList.length} guest${guestList.length !== 1 ? "s" : ""}`);
-    } catch {
-      showToast("Could not update invitations — check connection");
-    }
+    showToast(`${targets.length} invitation${targets.length !== 1 ? "s" : ""} marked as ${sent ? "sent" : "not sent"}`);
   };
 
   // Manual per-event attendance logging (#78, Phase 6) — the issue's fallback.
-  // Upserts the guest_event_rsvps row (a plus-one may not have one yet for an
-  // inherited event); the mirror trigger keeps the legacy guests columns in sync.
-  // `patch` is any of { status, meal_choice, dietary_notes }. responded_at is only stamped
-  // for a real answer (confirmed/declined) and cleared when reset to pending.
+  // `patch` is any of { status, meal_choice, dietary_notes }. The mirror trigger
+  // keeps the legacy guests columns in sync.
   const setEventResponse = async (guest, eventId, patch) => {
-    const stamp = patch.status === "pending" ? { responded_at: null }
-      : (patch.status === "confirmed" || patch.status === "declined") ? { responded_at: new Date().toISOString() }
-      : {};
+    const mealEventId = wedding?.primary_meal_event_id || null;
+    const writeFor = (saved) => eventAnswerWrite(
+      guest, eventAnswers(guests, weddingEvents, saved, mealEventId).get(guest.id) || [], eventId, patch,
+    );
     // Show what the trigger just did without waiting for the next guest poll.
-    const mirror = (rows) => setGuests((prev) => prev.map((g) =>
-      g.id === guest.id ? applyRsvpMirror(g, rows, wedding?.primary_meal_event_id || null) : g));
+    const mirror = (saved) => setGuests((prev) => prev.map((g) =>
+      g.id === guest.id ? applyRsvpMirror(g, saved, mealEventId) : g));
     if (isDemoMode) {
-      const isRow = (r) => r.guest_id === guest.id && r.event_id === eventId;
-      const next = eventRsvps.some(isRow)
-        ? eventRsvps.map((r) => (isRow(r) ? { ...r, ...patch, ...stamp } : r))
-        : [...eventRsvps, { guest_id: guest.id, event_id: eventId, invited: true, status: "pending", meal_choice: "", ...patch, ...stamp }];
+      const { insert, update } = writeFor(eventRsvps);
+      const next = [
+        ...eventRsvps.map((r) => (update && r.guest_id === guest.id && r.event_id === eventId ? { ...r, ...update } : r)),
+        ...insert,
+      ];
       setEventRsvps(next);
       mirror(next);
       return;
     }
     try {
-      const exists = eventRsvps.some((r) => r.guest_id === guest.id && r.event_id === eventId);
-      if (exists) {
+      // Work from the latest answers, so this can't overwrite one the guest just gave.
+      const latest = await loadEventRsvps();
+      if (!latest) throw new Error("event answers unavailable");
+      const { insert, update } = writeFor(latest);
+      if (insert.length) {
+        // Upsert, because a row may be left over from an old un-invite.
         const { error } = await supabase.from("guest_event_rsvps")
-          .update({ ...patch, ...stamp })
-          .eq("guest_id", guest.id).eq("event_id", eventId);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("guest_event_rsvps")
-          .insert({ guest_id: guest.id, event_id: eventId, invited: true, status: "pending", ...patch, ...stamp });
+          .upsert(insert, { onConflict: "guest_id,event_id" });
         if (error) throw error;
       }
-      const rows = await loadEventRsvps();
-      if (rows) mirror(rows);
+      if (update) {
+        const { error } = await supabase.from("guest_event_rsvps")
+          .update(update).eq("guest_id", guest.id).eq("event_id", eventId);
+        if (error) throw error;
+      }
+      const saved = await loadEventRsvps();
+      if (saved) mirror(saved);
     } catch {
       showToast("Could not update attendance — check connection");
     }
@@ -2486,8 +2455,9 @@ export default function WeddingTracker() {
               events={weddingEvents}
               eventRsvps={eventRsvps}
               primaryMealEventId={wedding?.primary_meal_event_id || null}
-              onSetInvited={setGuestInvited}
-              onBulkInvite={bulkInvite}
+              onMarkInvitationsSent={role === "helper" ? undefined : markInvitationsSent}
+              // The column arrives with migration 0012; until then there is nowhere to save it.
+              invitationLogReady={isDemoMode || guests.length === 0 || "invitation_sent_at" in guests[0]}
               onSetEventResponse={setEventResponse}
               duplicates={duplicates}
               onMergeGuests={mergeGuests}
