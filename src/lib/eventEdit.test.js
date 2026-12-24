@@ -49,6 +49,16 @@ describe("eventAnswers", () => {
     expect(answersFor(guest, [row("g1", "rom", { status: "confirmed" })], evs)[0].asked).toBe(true);
   });
 
+  it("uses the overall meal and dietary notes when the meal event's saved ones are blank", () => {
+    const g = { ...guest, rsvp_status: "confirmed", meal_choice: "Normal", dietary_notes: "No nuts" };
+    const meals = (rows) => answersFor(g, rows).map((r) => [r.meal, r.dietary]);
+    expect(meals([row("g1", "rom", { status: "confirmed" }), row("g1", "lunch", { status: "confirmed" })]))
+      .toEqual([["", ""], ["Normal", "No nuts"]]);
+    expect(meals([row("g1", "lunch", { status: "confirmed", meal_choice: "Halal", dietary_notes: "Nuts ok" })])[1])
+      .toEqual(["Halal", "Nuts ok"]);
+    expect(meals([row("g1", "lunch", { status: "declined" })])[1][0]).toBe("");
+  });
+
   it("copes with missing data", () => {
     expect(eventAnswers(undefined, undefined, undefined, null).size).toBe(0);
   });
@@ -71,8 +81,8 @@ describe("eventAnswerWrite", () => {
   const yes = { ...guest, rsvp_status: "confirmed", rsvp_at: "2026-01-01", meal_choice: "Normal" };
 
   it("saves every shown event on the first edit, so one 'no' can't decline the rest", () => {
-    const { insert, update } = eventAnswerWrite(yes, answersFor(yes), "rom", { status: "declined" }, now);
-    expect(update).toBeNull();
+    const { insert, updates } = eventAnswerWrite(yes, answersFor(yes), "rom", { status: "declined" }, now);
+    expect(updates).toEqual([]);
     expect(insert).toEqual([
       { guest_id: "g1", event_id: "rom", invited: true, status: "declined", meal_choice: "", dietary_notes: "", responded_at: now },
       { guest_id: "g1", event_id: "lunch", invited: true, status: "confirmed", meal_choice: "Normal", dietary_notes: "", responded_at: "2026-01-01" },
@@ -82,14 +92,30 @@ describe("eventAnswerWrite", () => {
   it("updates an existing answer and fills in only the missing ones", () => {
     const rows = [row("g1", "lunch", { status: "confirmed" })];
     const out = eventAnswerWrite(yes, answersFor(yes, rows), "lunch", { status: "pending" }, now);
-    expect(out.update).toEqual({ status: "pending", responded_at: null });
+    expect(out.updates).toEqual([{ event_id: "lunch", patch: { status: "pending", responded_at: null, meal_choice: "Normal" } }]);
     expect(out.insert.map((r) => [r.event_id, r.status, r.responded_at])).toEqual([["rom", "pending", null]]);
   });
 
   it("does not touch the reply time for a meal or dietary edit", () => {
     const rows = [row("g1", "rom"), row("g1", "lunch")];
     expect(eventAnswerWrite(guest, answersFor(guest, rows), "lunch", { dietary_notes: "Halal" }, now))
-      .toEqual({ insert: [], update: { dietary_notes: "Halal" } });
+      .toEqual({ insert: [], updates: [{ event_id: "lunch", patch: { dietary_notes: "Halal" } }] });
+  });
+
+  it("saves the overall meal onto a blank meal event, so editing another event can't wipe it", () => {
+    const g = { ...yes, dietary_notes: "No nuts" };
+    const rows = [row("g1", "rom", { status: "confirmed" }), row("g1", "lunch", { status: "confirmed" })];
+    const { updates } = eventAnswerWrite(g, answersFor(g, rows), "rom", { status: "declined" }, now);
+    expect(updates).toEqual([
+      { event_id: "lunch", patch: { meal_choice: "Normal", dietary_notes: "No nuts" } },
+      { event_id: "rom", patch: { status: "declined", responded_at: now } },
+    ]);
+  });
+
+  it("still lets the couple clear the meal", () => {
+    const rows = [row("g1", "rom"), row("g1", "lunch", { status: "confirmed" })];
+    expect(eventAnswerWrite(yes, answersFor(yes, rows), "lunch", { meal_choice: "" }, now).updates)
+      .toEqual([{ event_id: "lunch", patch: { meal_choice: "" } }]);
   });
 });
 

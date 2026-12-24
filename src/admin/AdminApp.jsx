@@ -1253,9 +1253,10 @@ export default function WeddingTracker() {
     const mirror = (saved) => setGuests((prev) => prev.map((g) =>
       g.id === guest.id ? applyRsvpMirror(g, saved, mealEventId) : g));
     if (isDemoMode) {
-      const { insert, update } = writeFor(eventRsvps);
+      const { insert, updates } = writeFor(eventRsvps);
       const next = [
-        ...eventRsvps.map((r) => (update && r.guest_id === guest.id && r.event_id === eventId ? { ...r, ...update } : r)),
+        ...eventRsvps.map((r) => (r.guest_id === guest.id
+          ? { ...r, ...updates.find((u) => u.event_id === r.event_id)?.patch } : r)),
         ...insert,
       ];
       setEventRsvps(next);
@@ -1266,16 +1267,16 @@ export default function WeddingTracker() {
       // Work from the latest answers, so this can't overwrite one the guest just gave.
       const latest = await loadEventRsvps();
       if (!latest) throw new Error("event answers unavailable");
-      const { insert, update } = writeFor(latest);
+      const { insert, updates } = writeFor(latest);
       if (insert.length) {
         // Upsert, because a row may be left over from an old un-invite.
         const { error } = await supabase.from("guest_event_rsvps")
           .upsert(insert, { onConflict: "guest_id,event_id" });
         if (error) throw error;
       }
-      if (update) {
+      for (const { event_id, patch: values } of updates) {
         const { error } = await supabase.from("guest_event_rsvps")
-          .update(update).eq("guest_id", guest.id).eq("event_id", eventId);
+          .update(values).eq("guest_id", guest.id).eq("event_id", event_id);
         if (error) throw error;
       }
       const saved = await loadEventRsvps();

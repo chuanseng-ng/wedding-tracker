@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Per-event attendance now comes from every guest's RSVP** instead of only guests ticked under **Event invitations**, so it no longer disagrees with the overall totals. A guest who has only given a yes or no counts that way for each event. Counts refresh as replies arrive.
 - **Every guest is asked about every event**, narrowed by each event's **Show to** setting. The **Event invitations** grid is gone. Requires the `0012` migration; until it's run, guests who were never ticked still get the plain yes/no form.
+- **A blank meal on the meal event falls back to the guest's overall Meal Choice** (dietary notes too), so the event card matches the guest list, and editing another event no longer wipes the overall value.
 - **One set of meal counts.** Event cards now show how many people have no meal set, and the **Confirmed** card no longer repeats meal counts when an event has a meal, because it left out additional guests and could disagree.
 
 ### Fixed
