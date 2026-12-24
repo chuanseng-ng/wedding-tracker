@@ -1,49 +1,95 @@
 import { describe, it, expect } from "vitest";
-import { guestEventRows, rsvpFieldLocks, rsvpEditPatch, applyRsvpMirror } from "./eventEdit.js";
+import { eventAnswers, rsvpFieldLocks, rsvpEditPatch, applyRsvpMirror, eventAnswerWrite } from "./eventEdit.js";
 
-const tea = { id: "tea", name: "Tea", is_active: true };
-const banquet = { id: "banquet", name: "Banquet", is_active: true, requires_meal: true };
+const rom = { id: "rom", name: "ROM", is_active: true };
+const lunch = { id: "lunch", name: "Lunch", is_active: true, requires_meal: true };
 const hidden = { id: "hidden", name: "Old", is_active: false };
-const events = [tea, banquet, hidden];
+const events = [rom, lunch, hidden];
 const row = (guest_id, event_id, extra = {}) => ({ guest_id, event_id, invited: true, status: "pending", ...extra });
-const guest = { id: "g1", primary_guest_id: null };
+const guest = { id: "g1", primary_guest_id: null, rsvp_status: "pending", rsvp_at: null };
+const answersFor = (g, rows = [], evs = events, guests = [g]) => eventAnswers(guests, evs, rows, "lunch").get(g.id);
+const brief = (rows) => rows.map((r) => `${r.ev.id}:${r.status}`);
 
-describe("guestEventRows", () => {
-  it("lists the guest's invited events with their current answers", () => {
-    const rows = [row("g1", "banquet", { status: "confirmed", meal_choice: "Halal", dietary_notes: "No nuts" })];
-    expect(guestEventRows(guest, events, rows)).toEqual([
-      { ev: banquet, status: "confirmed", meal: "Halal", dietary: "No nuts" },
-    ]);
+describe("eventAnswers", () => {
+  it("includes guests with no per-event answers, as pending", () => {
+    expect(brief(answersFor(guest))).toEqual(["rom:pending", "lunch:pending"]);
   });
 
-  it("gives a plus-one the events their primary is invited to", () => {
-    const child = { id: "c1", primary_guest_id: "g1" };
-    expect(guestEventRows(child, events, [row("g1", "tea")])).toEqual([
-      { ev: tea, status: "pending", meal: "", dietary: "" },
-    ]);
+  it("uses the overall RSVP for a guest who only gave a yes or no", () => {
+    const yes = { ...guest, rsvp_status: "confirmed", meal_choice: "Normal", dietary_notes: "No nuts" };
+    const [r, l] = answersFor(yes);
+    expect(r).toMatchObject({ status: "confirmed", meal: "", dietary: "", own: false });
+    expect(l).toMatchObject({ status: "confirmed", meal: "Normal", dietary: "No nuts", own: false });
+    expect(brief(answersFor({ ...guest, rsvp_status: "declined" }))).toEqual(["rom:declined", "lunch:declined"]);
   });
 
-  it("includes a hidden event the guest still has an answer row for, since it counts towards the status", () => {
-    const out = guestEventRows(guest, events, [row("g1", "tea"), row("g1", "hidden")]);
-    expect(out.map((r) => r.ev.id)).toEqual(["tea", "hidden"]);
+  it("prefers per-event answers, and never assumes a yes to an event not answered", () => {
+    const g = { ...guest, rsvp_status: "confirmed" };
+    expect(brief(answersFor(g, [row("g1", "lunch", { status: "confirmed" })]))).toEqual(["rom:pending", "lunch:confirmed"]);
   });
 
-  it("skips un-invited events and copes with missing data", () => {
-    expect(guestEventRows(guest, events, [row("g1", "tea", { invited: false })])).toEqual([]);
-    expect(guestEventRows(guest, undefined, undefined)).toEqual([]);
+  it("ignores rows left over from an old un-invite", () => {
+    const g = { ...guest, rsvp_status: "confirmed" };
+    expect(brief(answersFor(g, [row("g1", "rom", { invited: false, status: "declined" })]))).toEqual(["rom:confirmed", "lunch:confirmed"]);
+  });
+
+  it("follows Show to, using the main guest's relationship for a plus-one", () => {
+    const evs = [{ ...rom, audience_groups: ["family"] }, lunch];
+    const colleague = { ...guest, relationship_group: "colleagues" };
+    expect(brief(answersFor(colleague, [], evs))).toEqual(["lunch:pending"]);
+    const family = { ...guest, relationship_group: "family" };
+    const child = { id: "c1", primary_guest_id: "g1", rsvp_status: "pending" };
+    expect(brief(answersFor(child, [], evs, [family, child]))).toEqual(["rom:pending", "lunch:pending"]);
+  });
+
+  it("still lists saved answers for events no longer shown, marked as not asked unless coming", () => {
+    const evs = [{ ...rom, audience_groups: ["family"] }, lunch, hidden];
+    const rows = [row("g1", "rom", { status: "declined" }), row("g1", "lunch"), row("g1", "hidden")];
+    expect(answersFor(guest, rows, evs).map((r) => [r.ev.id, r.asked])).toEqual([["rom", false], ["lunch", true], ["hidden", false]]);
+    expect(answersFor(guest, [row("g1", "rom", { status: "confirmed" })], evs)[0].asked).toBe(true);
+  });
+
+  it("copes with missing data", () => {
+    expect(eventAnswers(undefined, undefined, undefined, null).size).toBe(0);
   });
 });
 
 describe("rsvpFieldLocks", () => {
-  const rowsFor = (...ids) => ids.map((id) => ({ ev: { id } }));
-
-  it("leaves everything editable without event invitations", () => {
-    expect(rsvpFieldLocks([], "banquet")).toEqual({ status: false, meal: false });
+  it("leaves the overall fields editable until the guest has saved event answers", () => {
+    expect(rsvpFieldLocks(answersFor(guest), "lunch")).toEqual({ status: false, meal: false });
+    expect(rsvpFieldLocks([], "lunch")).toEqual({ status: false, meal: false });
   });
-  it("locks the meal only when the guest is invited to the meal event", () => {
-    expect(rsvpFieldLocks(rowsFor("tea", "banquet"), "banquet")).toEqual({ status: true, meal: true });
-    expect(rsvpFieldLocks(rowsFor("tea"), "banquet")).toEqual({ status: true, meal: false });
-    expect(rsvpFieldLocks(rowsFor("tea"), null)).toEqual({ status: true, meal: false });
+  it("locks the meal only once the meal event has a saved answer", () => {
+    expect(rsvpFieldLocks(answersFor(guest, [row("g1", "rom")]), "lunch")).toEqual({ status: true, meal: false });
+    expect(rsvpFieldLocks(answersFor(guest, [row("g1", "lunch")]), "lunch")).toEqual({ status: true, meal: true });
+    expect(rsvpFieldLocks(answersFor(guest, [row("g1", "lunch")]), null)).toEqual({ status: true, meal: false });
+  });
+});
+
+describe("eventAnswerWrite", () => {
+  const now = "2026-12-24T00:00:00.000Z";
+  const yes = { ...guest, rsvp_status: "confirmed", rsvp_at: "2026-01-01", meal_choice: "Normal" };
+
+  it("saves every shown event on the first edit, so one 'no' can't decline the rest", () => {
+    const { insert, update } = eventAnswerWrite(yes, answersFor(yes), "rom", { status: "declined" }, now);
+    expect(update).toBeNull();
+    expect(insert).toEqual([
+      { guest_id: "g1", event_id: "rom", invited: true, status: "declined", meal_choice: "", dietary_notes: "", responded_at: now },
+      { guest_id: "g1", event_id: "lunch", invited: true, status: "confirmed", meal_choice: "Normal", dietary_notes: "", responded_at: "2026-01-01" },
+    ]);
+  });
+
+  it("updates an existing answer and fills in only the missing ones", () => {
+    const rows = [row("g1", "lunch", { status: "confirmed" })];
+    const out = eventAnswerWrite(yes, answersFor(yes, rows), "lunch", { status: "pending" }, now);
+    expect(out.update).toEqual({ status: "pending", responded_at: null });
+    expect(out.insert.map((r) => [r.event_id, r.status, r.responded_at])).toEqual([["rom", "pending", null]]);
+  });
+
+  it("does not touch the reply time for a meal or dietary edit", () => {
+    const rows = [row("g1", "rom"), row("g1", "lunch")];
+    expect(eventAnswerWrite(guest, answersFor(guest, rows), "lunch", { dietary_notes: "Halal" }, now))
+      .toEqual({ insert: [], update: { dietary_notes: "Halal" } });
   });
 });
 
@@ -55,28 +101,25 @@ describe("rsvpEditPatch", () => {
   const now = "2026-12-24T00:00:00.000Z";
 
   it("never writes back a stale status, meal or dietary note that the events own", () => {
-    const patch = rsvpEditPatch(form, { rsvp_status: "confirmed" }, { status: true, meal: true }, now);
-    expect(patch).toEqual({
+    expect(rsvpEditPatch(form, { rsvp_status: "confirmed" }, { status: true, meal: true }, now)).toEqual({
       relationship_group: "family", friend_subgroup: "", party: "bride", email: "a@example.com", wants_to_speak: "",
     });
   });
-
   it("saves every field and stamps a changed status when nothing is locked", () => {
     const patch = rsvpEditPatch({ ...form, rsvp_status: "declined" }, { rsvp_status: "pending" }, { status: false, meal: false }, now);
     expect(patch).toMatchObject({ rsvp_status: "declined", rsvp_at: now, meal_choice: "", dietary_notes: "" });
   });
-
   it("does not stamp an unchanged status", () => {
     expect(rsvpEditPatch(form, {}, { status: false, meal: false }, now)).not.toHaveProperty("rsvp_at");
   });
 });
 
 describe("applyRsvpMirror", () => {
-  const g = { ...guest, name: "Ann", rsvp_status: "pending", meal_choice: "Old", dietary_notes: "Old note" };
-  const rows = [row("g1", "banquet", { status: "confirmed", meal_choice: "Halal", dietary_notes: "No nuts", responded_at: "2026-01-01" })];
+  const g = { ...guest, name: "Ann", meal_choice: "Old", dietary_notes: "Old note" };
+  const rows = [row("g1", "lunch", { status: "confirmed", meal_choice: "Halal", dietary_notes: "No nuts", responded_at: "2026-01-01" })];
 
   it("derives the overall answer from the guest's event answers", () => {
-    expect(applyRsvpMirror(g, rows, "banquet")).toMatchObject({
+    expect(applyRsvpMirror(g, rows, "lunch")).toMatchObject({
       name: "Ann", rsvp_status: "confirmed", meal_choice: "Halal", dietary_notes: "No nuts", rsvp_at: "2026-01-01",
     });
   });
@@ -84,6 +127,6 @@ describe("applyRsvpMirror", () => {
     expect(applyRsvpMirror(g, rows, null)).toMatchObject({ rsvp_status: "confirmed", meal_choice: "Old", dietary_notes: "Old note" });
   });
   it("leaves a guest with no event rows of their own alone", () => {
-    expect(applyRsvpMirror({ ...g, id: "g2" }, rows, "banquet")).toEqual({ ...g, id: "g2" });
+    expect(applyRsvpMirror({ ...g, id: "g2" }, rows, "lunch")).toEqual({ ...g, id: "g2" });
   });
 });

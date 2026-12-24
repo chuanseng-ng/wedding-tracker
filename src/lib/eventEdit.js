@@ -1,37 +1,84 @@
-// Pure helpers for the admin RSVP edit panel. Once a guest has event answers,
-// the database works out their overall status (and, for guests invited to the
-// chosen meal event, meal and dietary notes) from those answers. The panel must
-// not write its own copy of those fields back over the result.
+// Per-event answers for the admin RSVP tab. Every guest is asked about every
+// active event (narrowed by the event's "Show to" setting), so answers exist for
+// guests who have not replied per event too: their overall RSVP stands in.
+//
+// Once a guest has saved event answers, the database works out their overall
+// status (and, from the chosen meal event, meal and dietary notes) from those.
+// The edit panel must not write its own copy of those fields over the result.
 import { deriveLegacyRsvp } from "./rsvpMirror.js";
+import { visibleEventsFor } from "./eventVisibility.js";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
 /**
- * The events to show for a guest, with their current answers. Plus-ones inherit
- * their primary's active events. A hidden event is listed while the guest still
- * has an invited row for it, because that row counts towards their status.
+ * Map of guest id → that guest's answer per event:
+ *   own    a saved per-event answer exists
+ *   asked  the event applies to them, so they belong in its counts
+ * A saved answer is listed even when the event is hidden or no longer shown to
+ * the guest, because it still counts towards their overall status.
  */
-export function guestEventRows(guest, events, eventRsvps) {
-  const rows = list(eventRsvps);
-  const ownerId = guest.primary_guest_id || guest.id;
-  const find = (guestId, eventId) => rows.find((r) => r.guest_id === guestId && r.event_id === eventId);
-  return list(events)
-    .map((ev) => ({ ev, own: find(guest.id, ev.id) }))
-    .filter(({ ev, own }) => own?.invited || (ev.is_active !== false && find(ownerId, ev.id)?.invited))
-    .map(({ ev, own }) => ({
-      ev,
-      status: own?.status || "pending",
-      meal: own?.meal_choice || "",
-      dietary: own?.dietary_notes || "",
-    }));
+export function eventAnswers(guests, events, eventRsvps, primaryMealEventId) {
+  const saved = new Map();
+  for (const r of list(eventRsvps)) {
+    if (r.invited === false) continue;
+    if (!saved.has(r.guest_id)) saved.set(r.guest_id, new Map());
+    saved.get(r.guest_id).set(r.event_id, r);
+  }
+  const byId = new Map(list(guests).map((g) => [g.id, g]));
+  const active = list(events).filter((e) => e.is_active !== false);
+
+  return new Map(list(guests).map((g) => {
+    const mine = saved.get(g.id);
+    const main = byId.get(g.primary_guest_id) || g;
+    const shown = new Set(visibleEventsFor(active, main.relationship_group).map((e) => e.id));
+    const rows = list(events)
+      .filter((ev) => shown.has(ev.id) || mine?.has(ev.id))
+      .map((ev) => {
+        const own = mine?.get(ev.id);
+        // With some events answered, a missing one was never asked: pending. With
+        // none answered, the overall RSVP is all we know, so it covers each event.
+        const status = own ? own.status : mine ? "pending" : g.rsvp_status || "pending";
+        const overallMeal = !mine && ev.id === primaryMealEventId;
+        return {
+          ev,
+          own: !!own,
+          status,
+          asked: shown.has(ev.id) || (status === "confirmed" && ev.is_active !== false),
+          meal: own?.meal_choice || (overallMeal && status === "confirmed" ? g.meal_choice : "") || "",
+          dietary: own?.dietary_notes || (overallMeal ? g.dietary_notes : "") || "",
+        };
+      });
+    return [g.id, rows];
+  }));
 }
 
-/** Which overall fields are worked out from the event answers. */
-export function rsvpFieldLocks(eventRows, primaryMealEventId) {
+/** Which overall fields are worked out from saved event answers. */
+export function rsvpFieldLocks(rows, primaryMealEventId) {
   return {
-    status: eventRows.length > 0,
-    meal: !!primaryMealEventId && eventRows.some((r) => r.ev.id === primaryMealEventId),
+    status: rows.some((r) => r.own),
+    meal: !!primaryMealEventId && rows.some((r) => r.own && r.ev.id === primaryMealEventId),
   };
+}
+
+/**
+ * The writes for one per-event edit: rows to insert, plus an update for the
+ * edited event when it already has one. The first edit saves the guest's other
+ * events as currently shown; otherwise a lone "no" would decline them overall.
+ */
+export function eventAnswerWrite(guest, rows, eventId, patch, now = new Date().toISOString()) {
+  const stamp = !patch.status ? {} : { responded_at: patch.status === "pending" ? null : now };
+  const change = { ...patch, ...stamp };
+  const insert = rows.filter((r) => !r.own).map((r) => ({
+    guest_id: guest.id,
+    event_id: r.ev.id,
+    invited: true,
+    status: r.status,
+    meal_choice: r.meal,
+    dietary_notes: r.dietary,
+    responded_at: r.status === "pending" ? null : guest.rsvp_at ?? null,
+    ...(r.ev.id === eventId ? change : {}),
+  }));
+  return { insert, update: rows.some((r) => r.own && r.ev.id === eventId) ? change : null };
 }
 
 /** The `guests` patch for the panel's Save button, leaving out locked fields. */
