@@ -69,7 +69,7 @@ function emailShell({ coupleNames, heroImageUrl, children }) {
 }
 
 function confirmedHtml({ guestName, coupleNames, heroImageUrl, venue, address, date, ceremonyTime, dinnerTime, hasInvite, rsvpUrl }) {
-  // Either time can be unset in Wedding Setup.
+  // Either time can be unset in Wedding Setup, or belong to an event the guest is skipping.
   const times = [ceremonyTime && `Ceremony: ${escapeHtml(ceremonyTime)}`, dinnerTime && `Meal: ${escapeHtml(dinnerTime)}`]
     .filter(Boolean).join("&nbsp;&nbsp;·&nbsp;&nbsp;");
   return emailShell({
@@ -241,7 +241,8 @@ export default async function handler(req, res) {
   }
 
   if (guest.rsvp_status === "confirmed") {
-    const ics = buildWeddingIcs(await weddingAsAttended(supabase, wedding, guest));
+    const attended = await weddingAsAttended(supabase, wedding, guest);
+    const ics = buildWeddingIcs(attended);
 
     await sendEmail({
       from: coupleNames,
@@ -255,8 +256,8 @@ export default async function handler(req, res) {
         venue: wedding.venue_name,
         address: wedding.venue_address,
         date: formatDate(wedding.wedding_date),
-        ceremonyTime: wedding.ceremony_time?.slice(0, 5),
-        dinnerTime: wedding.dinner_time?.slice(0, 5),
+        ceremonyTime: attended.ceremony_time?.slice(0, 5),
+        dinnerTime: attended.dinner_time?.slice(0, 5),
         hasInvite: !!ics,
         rsvpUrl,
       }),

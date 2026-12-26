@@ -335,7 +335,7 @@ function secondReminderHtml({ guest, wedding, coupleNames, rsvpUrl }) {
         <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(wedding.ceremony_time)}</td>
       </tr>
       <tr>
-        <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">Dinner Reception</td>
+        <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">Meal</td>
         <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(wedding.dinner_time)}</td>
       </tr>
     </table>`;
