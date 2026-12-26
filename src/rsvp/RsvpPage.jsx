@@ -274,7 +274,7 @@ const styles = theme + `
   [data-theme="chinese"] .rsvp-submit:hover { background: #4a0000; }
 `;
 
-function ConfirmationView({ name, attending, wedding }) {
+function ConfirmationView({ name, attending, wedding, events, answers }) {
   const { t, locale } = useLocale();
   const dtLocale = locale === "zh-TW" ? "zh-TW" : "en-GB";
   const lw = localizeWedding(wedding, locale);
@@ -284,7 +284,7 @@ function ConfirmationView({ name, attending, wedding }) {
   // Guests who scanned the RSVP code first may not have seen the wedding page. The
   // link leaves out their RSVP token, so passing it on never shares their answers.
   const sitePath = publishedWeddingPath(wedding);
-  const icsUrl = attending ? buildIcsDataUrl(wedding, t("rsvp.confirm.eventTitleFallback")) : null;
+  const icsUrl = attending ? buildIcsDataUrl(wedding, t("rsvp.confirm.eventTitleFallback"), events, answers) : null;
   return (
     <div className="rsvp-confirm">
       <div className="rsvp-confirm-heart">
@@ -704,6 +704,8 @@ export default function RsvpPage() {
                 ? attending === true && visibleEvents.some((ev) => attendance[PRIMARY_KEY]?.[ev.id] === "confirmed")
                 : attending}
               wedding={w}
+              events={locEvents}
+              answers={attendance[PRIMARY_KEY]}
             />
           ) : rsvpLocked ? (
             // After `done` on purpose: a guest who submitted just before the

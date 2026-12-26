@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildWeddingIcs } from "./weddingIcs.js";
+import { buildWeddingIcs, weddingForGuest } from "./weddingIcs.js";
 
 const W = {
   id: "abc-123",
@@ -81,5 +81,42 @@ describe("buildWeddingIcs", () => {
   it("honours name order and uses the given title when names are missing", () => {
     expect(lines({ name_order: "groom_first" })).toContain("SUMMARY:Wei & Mei's Wedding");
     expect(lines({ bride_name: "", groom_name: "" }, "婚禮")).toContain("SUMMARY:婚禮");
+  });
+});
+
+describe("weddingForGuest", () => {
+  const rom = { id: "rom", start_time: "11:00" };
+  const lunch = { id: "lunch", start_time: "12:00:00" };
+  const timesFor = (events, ...going) => {
+    const w = weddingForGuest(W, events, (id) => going.includes(id));
+    return [w.ceremony_time, w.dinner_time];
+  };
+
+  it("leaves out the time of an event the guest isn't going to", () => {
+    expect(timesFor([rom, lunch], "lunch")).toEqual([null, "12:00:00"]);
+    expect(timesFor([rom, lunch], "rom")).toEqual(["11:00", null]);
+    expect(timesFor([rom, lunch], "rom", "lunch")).toEqual(["11:00", "12:00:00"]);
+  });
+
+  it("starts a lunch-only guest's invite at the lunch", () => {
+    const w = weddingForGuest(W, [rom, lunch], (id) => id === "lunch");
+    expect(buildWeddingIcs(w, "", now)).toContain("DTSTART:20271212T040000Z\r\nDTEND:20271212T070000Z");
+  });
+
+  it("keeps a time that no event covers, or that another event they attend shares", () => {
+    expect(timesFor([lunch], "lunch")).toEqual(["11:00", "12:00:00"]);
+    expect(timesFor([rom, { id: "tea", start_time: "11:00" }, lunch], "tea", "lunch")).toEqual(["11:00", "12:00:00"]);
+  });
+
+  it("ignores events on another day", () => {
+    expect(timesFor([{ ...rom, event_date: "2027-12-11" }, lunch], "lunch")).toEqual(["11:00", "12:00:00"]);
+    expect(timesFor([{ ...rom, event_date: "2027-12-12" }, lunch], "lunch")).toEqual([null, "12:00:00"]);
+  });
+
+  it("changes nothing without events, or if no time would be left", () => {
+    expect(timesFor([])).toEqual(["11:00", "12:00:00"]);
+    expect(timesFor(undefined)).toEqual(["11:00", "12:00:00"]);
+    expect(timesFor([rom, lunch])).toEqual(["11:00", "12:00:00"]);
+    expect(weddingForGuest(null, [rom], () => false)).toBe(null);
   });
 });
