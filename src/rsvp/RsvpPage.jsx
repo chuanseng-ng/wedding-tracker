@@ -6,7 +6,7 @@ import { cleanName, cleanNotes, cleanParty, cleanRelationshipGroup, cleanFriendS
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
 import { localizeEvents } from "../lib/eventLocalize.js";
-import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, allowsPlusOnes } from "../lib/rsvpFormPayload.js";
+import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, everyEventDeclined, allowsPlusOnes } from "../lib/rsvpFormPayload.js";
 import { visibleEventsFor } from "../lib/eventVisibility.js";
 import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey } from "../lib/openRsvp.js";
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
@@ -590,6 +590,9 @@ export default function RsvpPage() {
     if (attending) {
       if (useSmartForm && !primaryAnsweredAllEvents(attendance, PRIMARY_KEY, visibleEvents)) {
         setError(t("rsvp.err.answerAllEvents")); return;
+      }
+      if (useSmartForm && everyEventDeclined(attendance, bodies, visibleEvents)) {
+        setError(t("rsvp.err.noEventChosen")); return;
       }
       if (!cleanEmail(email)) { setError(t("rsvp.err.emailInvalid")); return; }
     }

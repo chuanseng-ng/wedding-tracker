@@ -179,6 +179,7 @@ export default {
   "rsvp.err.nameEnter": "성함을 입력해 주세요.",
   "rsvp.err.attendingSelect": "참석 여부를 선택해 주세요.",
   "rsvp.err.answerAllEvents": "각 행사에 대해 참석 여부를 선택해 주세요.",
+  "rsvp.err.noEventChosen": "참석한다고 답하셨지만 모든 행사가 불참으로 선택되어 있습니다. 참석할 행사를 하나 이상 선택하시거나, 참석 여부 답변을 불참으로 변경해 주세요.",
   "rsvp.err.emailInvalid": "유효한 이메일 주소를 입력해 주세요.",
   "rsvp.err.pinRequired": "청첩장에 적힌 RSVP PIN을 입력해 주세요.",
   "rsvp.err.pinInvalid": "PIN이 일치하지 않습니다 — 청첩장을 확인해 주세요.",

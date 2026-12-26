@@ -79,5 +79,12 @@ export function primaryAnsweredAllEvents(attendance, primaryKey, events = []) {
   return (Array.isArray(events) ? events : []).every((ev) => ANSWERED.has(forBody[ev.id]));
 }
 
+/** True when nobody in the party is going to any event, which contradicts an overall "yes". */
+export function everyEventDeclined(attendance, bodies = [], events = []) {
+  const party = bodies.filter((b) => b.is_primary || norm(b.name) !== '');
+  return events.length > 0
+    && !party.some((b) => events.some((ev) => attendance?.[b.key]?.[ev.id] === 'confirmed'));
+}
+
 // Colleagues are invited solo, with no plus-ones.
 export const allowsPlusOnes = (relationshipGroup) => relationshipGroup !== 'colleagues';

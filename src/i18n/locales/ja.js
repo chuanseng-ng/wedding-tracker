@@ -179,6 +179,7 @@ export default {
   "rsvp.err.nameEnter": "お名前を入力してください。",
   "rsvp.err.attendingSelect": "ご出席かどうかを選択してください。",
   "rsvp.err.answerAllEvents": "各行事について出欠をお選びください。",
+  "rsvp.err.noEventChosen": "「出席します」と回答されていますが、すべての行事が欠席になっています。出席する行事を1つ以上選ぶか、出欠のご回答を「欠席」に変更してください。",
   "rsvp.err.emailInvalid": "有効なメールアドレスを入力してください。",
   "rsvp.err.pinRequired": "招待状に記載のPINを入力してください。",
   "rsvp.err.pinInvalid": "PINが一致しません — 招待状をご確認ください。",
