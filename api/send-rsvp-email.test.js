@@ -93,6 +93,15 @@ describe("confirmation email", () => {
       expect((await confirm(smart)).html).toContain("Ceremony: 11:00&nbsp;&nbsp;·&nbsp;&nbsp;Meal: 12:00");
     });
 
+    it("gives a guest going only to the tea ceremony its time", async () => {
+      state.events.push({ id: "tea", start_time: "09:00:00", is_active: true, audience_groups: ["family"] });
+      state.guest = { relationship_group: "family" };
+      state.rsvps = [answer("tea", "confirmed"), answer("rom", "declined"), answer("lunch", "declined")];
+      const { html, ics } = await confirm({ ...smart, tea_ceremony_time: "09:00:00" });
+      expect(html).toContain("Tea Ceremony: 09:00");
+      expect(ics).toContain("DTSTART:20271212T010000Z");
+    });
+
     it("follows the guest's own answers", async () => {
       state.guest = { relationship_group: "family" };
       state.rsvps = [answer("rom", "declined"), answer("lunch", "confirmed")];

@@ -2,6 +2,7 @@ import { supabaseAdmin } from "./_lib/supabaseAdmin.js";
 import { sendEmail, getFromAddress, missingEmailEnvVars } from "./_lib/emailProvider.js";
 import { escapeHtml } from "./_lib/escapeHtml.js";
 import { secureCompare } from "./_lib/secureCompare.js";
+import { weddingAsAttended } from "./_lib/attendedWedding.js";
 import { selectDueReminders, computeDueDate } from "../src/lib/checklistUtils.js";
 import { localDateISO } from "../src/lib/budgetUtils.js";
 import { isRsvpLocked } from "../src/lib/rsvpDeadline.js";
@@ -80,7 +81,7 @@ export default async function handler(req, res) {
   // not an error. That keeps `weddingError` meaning a genuine query failure.
   const { data: wedding, error: weddingError } = await supabase
     .from("weddings")
-    .select("bride_name, groom_name, name_order, wedding_date, venue_name, venue_address, dress_code, tea_ceremony_time, ceremony_time, dinner_time, hero_image_url, getting_there, slug, is_published, checklist, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone")
+    .select("bride_name, groom_name, name_order, wedding_date, venue_name, venue_address, dress_code, tea_ceremony_time, ceremony_time, dinner_time, hero_image_url, getting_there, slug, is_published, checklist, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone, enable_smart_rsvp")
     .limit(1)
     .maybeSingle();
   // A query failure (e.g. migrations not applied, so name_order doesn't exist)
@@ -152,7 +153,7 @@ async function sendGuestReminders({ supabase, wedding, days, fromAddress, couple
 
   const { data: guests, error } = await supabase
     .from("guests")
-    .select("id, name, email, rsvp_token, last_reminder_sent_at, second_reminder_sent_at")
+    .select("id, name, email, rsvp_status, relationship_group, rsvp_token, last_reminder_sent_at, second_reminder_sent_at")
     .eq("rsvp_status", "confirmed")
     .neq("email", "");
 
@@ -189,7 +190,7 @@ async function sendGuestReminders({ supabase, wedding, days, fromAddress, couple
 
     const html = isFirstReminder
       ? firstReminderHtml({ guest, wedding, coupleNames, weddingPageUrl })
-      : secondReminderHtml({ guest, wedding, coupleNames, rsvpUrl });
+      : secondReminderHtml({ guest, wedding: await weddingAsAttended(supabase, wedding, guest), coupleNames, rsvpUrl });
 
     await sendEmail({ from: coupleNames, fromAddress, to: guest.email, subject, html });
 
@@ -320,24 +321,18 @@ function firstReminderHtml({ guest, wedding, coupleNames, weddingPageUrl }) {
 }
 
 function secondReminderHtml({ guest, wedding, coupleNames, rsvpUrl }) {
-  const teaLine = wedding.tea_ceremony_time
+  const scheduleRow = (label, time) => (time
     ? `<tr>
-         <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">Tea Ceremony</td>
-         <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(wedding.tea_ceremony_time)}</td>
-       </tr>`
-    : "";
+        <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">${label}</td>
+        <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(time)}</td>
+      </tr>`
+    : "");
 
   const schedule = `
     <table cellpadding="0" cellspacing="0" style="width:100%;">
-      ${teaLine}
-      <tr>
-        <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">Solemnisation</td>
-        <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(wedding.ceremony_time)}</td>
-      </tr>
-      <tr>
-        <td style="padding:6px 0;font-size:14px;color:#9c836a;font-family:Georgia,serif;white-space:nowrap;padding-right:16px;">Meal</td>
-        <td style="padding:6px 0;font-size:14px;color:#3d2e22;font-family:Georgia,serif;">${formatTime(wedding.dinner_time)}</td>
-      </tr>
+      ${scheduleRow("Tea Ceremony", wedding.tea_ceremony_time)}
+      ${scheduleRow("Solemnisation", wedding.ceremony_time)}
+      ${scheduleRow("Meal", wedding.dinner_time)}
     </table>`;
 
   const mapsButton = wedding.venue_address

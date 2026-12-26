@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Add to Calendar and the confirmation email now give the same event**, with the real start time in the wedding's time zone. It ends 3 hours after the meal starts; before, the email's version ended as the meal began and the button's was all-day.
 - **Calendar invites skip events a guest isn't going to.** With per-event RSVP, someone coming only to the lunch gets an invite that starts at the lunch, and a confirmation email that lists only the lunch time. This needs the event's start time to match the solemnisation or meal time in Wedding Setup.
+- **The 30-day reminder lists only the events each guest is going to**, tea ceremony included, matched by start time in the same way.
 - The confirmation and 30-day reminder emails say "Meal" instead of "Dinner", since it may be a lunch.
 - **Wedding Timezone** on the Wedding Page tab is always shown, because calendar invites use it. It was previously **Deadline Timezone**, visible only with the deadline lock on.
 
