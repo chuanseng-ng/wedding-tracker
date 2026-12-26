@@ -108,6 +108,16 @@ describe("weddingForGuest", () => {
     expect(timesFor([rom, { id: "tea", start_time: "11:00" }, lunch], "tea", "lunch")).toEqual(["11:00", "12:00:00"]);
   });
 
+  it("treats the tea ceremony the same way", () => {
+    const tea = { id: "tea", start_time: "09:00" };
+    const w = { ...W, tea_ceremony_time: "09:00:00" };
+    const only = (id) => weddingForGuest(w, [tea, rom, lunch], (e) => e === id);
+    expect(only("lunch")).toMatchObject({ tea_ceremony_time: null, ceremony_time: null, dinner_time: "12:00:00" });
+    expect(only("tea")).toMatchObject({ tea_ceremony_time: "09:00:00", ceremony_time: null, dinner_time: null });
+    expect(buildWeddingIcs(only("tea"), "", now)).toContain("DTSTART:20271212T010000Z\r\nDTEND:20271212T040000Z");
+    expect(buildWeddingIcs(w, "", now)).toContain("DTSTART:20271212T030000Z");
+  });
+
   it("ignores events on another day", () => {
     expect(timesFor([{ ...rom, event_date: "2027-12-11" }, lunch], "lunch")).toEqual(["11:00", "12:00:00"]);
     expect(timesFor([{ ...rom, event_date: "2027-12-12" }, lunch], "lunch")).toEqual([null, "12:00:00"]);

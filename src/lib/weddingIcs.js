@@ -54,7 +54,9 @@ function zonedToUtc(local, timeZone) {
 
 function whenLines(wedding) {
   const midnight = Date.parse(`${wedding.wedding_date.slice(0, 10)}T00:00:00Z`);
-  const starts = [wedding.ceremony_time, wedding.dinner_time].filter(Boolean).map((t) => {
+  // The tea ceremony is usually family-only, so it counts only when nothing else does.
+  const main = [wedding.ceremony_time, wedding.dinner_time].filter(Boolean);
+  const starts = (main.length ? main : [wedding.tea_ceremony_time].filter(Boolean)).map((t) => {
     const [h, m] = t.split(":").map(Number);
     return midnight + (h * 60 + m) * MINUTE;
   });
@@ -73,9 +75,9 @@ function whenLines(wedding) {
 }
 
 /**
- * The wedding with only the times that apply to one guest: the solemnisation or
- * meal time is dropped when it belongs to an event they aren't going to. A time
- * no event starts at stays, since nothing says the guest will miss it.
+ * The wedding with only the times that apply to one guest: a tea ceremony,
+ * solemnisation or meal time is dropped when it belongs to an event they aren't
+ * going to. A time no event starts at stays, since nothing says the guest will miss it.
  */
 export function weddingForGuest(wedding, events, isAttending) {
   if (!wedding) return wedding;
@@ -84,9 +86,9 @@ export function weddingForGuest(wedding, events, isAttending) {
     const at = sameDay.filter((e) => e.start_time && e.start_time.slice(0, 5) === time?.slice(0, 5));
     return at.length === 0 || at.some((e) => isAttending(e.id));
   };
-  const ceremony_time = applies(wedding.ceremony_time) ? wedding.ceremony_time : null;
-  const dinner_time = applies(wedding.dinner_time) ? wedding.dinner_time : null;
-  return ceremony_time || dinner_time ? { ...wedding, ceremony_time, dinner_time } : wedding;
+  const times = Object.fromEntries(["tea_ceremony_time", "ceremony_time", "dinner_time"]
+    .map((key) => [key, applies(wedding[key]) ? wedding[key] : null]));
+  return Object.values(times).some(Boolean) ? { ...wedding, ...times } : wedding;
 }
 
 /**
