@@ -4,7 +4,8 @@ import { escapeHtml, sanitizeSubject } from "./_lib/escapeHtml.js";
 import { secureCompare } from "./_lib/secureCompare.js";
 import { coupleName } from "../src/lib/coupleName.js";
 import { isRsvpLocked } from "../src/lib/rsvpDeadline.js";
-import { buildWeddingIcs } from "../src/lib/weddingIcs.js";
+import { buildWeddingIcs, weddingForGuest } from "../src/lib/weddingIcs.js";
+import { eventAnswers } from "../src/lib/eventEdit.js";
 
 function toTitleCase(str) {
   return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
@@ -69,7 +70,7 @@ function emailShell({ coupleNames, heroImageUrl, children }) {
 
 function confirmedHtml({ guestName, coupleNames, heroImageUrl, venue, address, date, ceremonyTime, dinnerTime, hasInvite, rsvpUrl }) {
   // Either time can be unset in Wedding Setup.
-  const times = [ceremonyTime && `Ceremony: ${escapeHtml(ceremonyTime)}`, dinnerTime && `Dinner: ${escapeHtml(dinnerTime)}`]
+  const times = [ceremonyTime && `Ceremony: ${escapeHtml(ceremonyTime)}`, dinnerTime && `Meal: ${escapeHtml(dinnerTime)}`]
     .filter(Boolean).join("&nbsp;&nbsp;·&nbsp;&nbsp;");
   return emailShell({
     coupleNames,
@@ -153,6 +154,24 @@ function hostNotificationHtml({ guestName, oldStatus, newStatus, mealChoice, die
 </html>`;
 }
 
+// With per-event RSVP, leaves out the times of events the guest isn't going to. If
+// the events can't be read, the full day is better than no confirmation email.
+async function weddingAsAttended(supabase, wedding, guest) {
+  if (!wedding.enable_smart_rsvp) return wedding;
+  const [events, rsvps] = await Promise.all([
+    supabase.from("wedding_events").select("id, event_date, start_time, is_active, audience_groups").eq("is_active", true),
+    supabase.from("guest_event_rsvps").select("guest_id, event_id, invited, status").eq("guest_id", guest.id),
+  ]);
+  const error = events.error || rsvps.error;
+  if (error) {
+    console.error("[send-rsvp-email] event lookup failed:", error.message || error);
+    return wedding;
+  }
+  const going = new Set((eventAnswers([guest], events.data, rsvps.data, null).get(guest.id) || [])
+    .filter((r) => r.status === "confirmed").map((r) => r.ev.id));
+  return weddingForGuest(wedding, events.data, (id) => going.has(id));
+}
+
 // Webhook target for the `guests_rsvp_status_webhook` Postgres trigger
 // (supabase/migrations/0007_email_automation.sql).
 export default async function handler(req, res) {
@@ -176,7 +195,7 @@ export default async function handler(req, res) {
   const supabase = supabaseAdmin();
   const { data: guest, error } = await supabase
     .from("guests")
-    .select("name, email, rsvp_status, rsvp_token, meal_choice, dietary_notes")
+    .select("id, name, email, rsvp_status, rsvp_token, relationship_group, meal_choice, dietary_notes")
     .eq("id", guestId)
     .single();
 
@@ -187,7 +206,7 @@ export default async function handler(req, res) {
   // not an error. That keeps `weddingError` meaning a genuine query failure.
   const { data: wedding, error: weddingError } = await supabase
     .from("weddings")
-    .select("id, bride_name, groom_name, name_order, hero_image_url, wedding_date, ceremony_time, dinner_time, venue_name, venue_address, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone")
+    .select("id, bride_name, groom_name, name_order, hero_image_url, wedding_date, ceremony_time, dinner_time, venue_name, venue_address, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone, enable_smart_rsvp")
     .limit(1)
     .maybeSingle();
   // A query failure (e.g. migrations not applied, so name_order doesn't exist)
@@ -222,7 +241,7 @@ export default async function handler(req, res) {
   }
 
   if (guest.rsvp_status === "confirmed") {
-    const ics = buildWeddingIcs(wedding);
+    const ics = buildWeddingIcs(await weddingAsAttended(supabase, wedding, guest));
 
     await sendEmail({
       from: coupleNames,

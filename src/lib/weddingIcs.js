@@ -73,6 +73,23 @@ function whenLines(wedding) {
 }
 
 /**
+ * The wedding with only the times that apply to one guest: the solemnisation or
+ * meal time is dropped when it belongs to an event they aren't going to. A time
+ * no event starts at stays, since nothing says the guest will miss it.
+ */
+export function weddingForGuest(wedding, events, isAttending) {
+  if (!wedding) return wedding;
+  const sameDay = (events || []).filter((e) => !e.event_date || e.event_date === wedding.wedding_date);
+  const applies = (time) => {
+    const at = sameDay.filter((e) => e.start_time && e.start_time.slice(0, 5) === time?.slice(0, 5));
+    return at.length === 0 || at.some((e) => isAttending(e.id));
+  };
+  const ceremony_time = applies(wedding.ceremony_time) ? wedding.ceremony_time : null;
+  const dinner_time = applies(wedding.dinner_time) ? wedding.dinner_time : null;
+  return ceremony_time || dinner_time ? { ...wedding, ceremony_time, dinner_time } : wedding;
+}
+
+/**
  * @param {object} wedding  A `weddings` row (or get_wedding_config's version of it).
  * @param {string} fallbackSummary  Event title when the couple's names are blank.
  * @returns {string|null}  The .ics text, or null without a wedding date.
