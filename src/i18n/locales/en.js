@@ -186,6 +186,7 @@ export default {
   "rsvp.err.nameEnter": "Please enter your name.",
   "rsvp.err.attendingSelect": "Please select whether you'll be attending.",
   "rsvp.err.answerAllEvents": "Please answer yes or no for each event.",
+  "rsvp.err.noEventChosen": "You said you'll be there, but every event is marked as not attending. Please choose at least one event to attend, or change your answer to “Will you be attending?”.",
   "rsvp.err.emailInvalid": "Please enter a valid email address.",
   "rsvp.err.pinRequired": "Please enter the RSVP PIN from your invitation.",
   "rsvp.err.pinInvalid": "That PIN doesn't match — please check your invitation.",

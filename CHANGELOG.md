@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-26] — RSVP answers that contradict each other
+
+### Changed
+
+- **Guests can't submit a "Yes, I'll be there!" with every event declined.** With per-event RSVP, the form asks them to choose at least one event or change their overall answer. It still accepts a guest who is sending an additional guest in their place.
+
+---
+
 ## [2026-12-26] — Calendar invites
 
 ### Changed

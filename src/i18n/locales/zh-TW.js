@@ -178,6 +178,7 @@ export default {
   "rsvp.err.nameEnter": "請輸入您的名字。",
   "rsvp.err.attendingSelect": "請選擇您是否出席。",
   "rsvp.err.answerAllEvents": "請為每項活動選擇是否出席。",
+  "rsvp.err.noEventChosen": "您選擇了出席，但所有活動都選了無法出席。請至少選擇一項要出席的活動，或更改您的出席回覆。",
   "rsvp.err.emailInvalid": "請輸入有效的電子郵件地址。",
   "rsvp.err.pinRequired": "請輸入邀請函上的回覆密碼。",
   "rsvp.err.pinInvalid": "密碼不正確 — 請核對您的邀請函。",

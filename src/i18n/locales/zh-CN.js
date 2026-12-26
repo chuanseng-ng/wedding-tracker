@@ -179,6 +179,7 @@ export default {
   "rsvp.err.nameEnter": "请输入您的名字。",
   "rsvp.err.attendingSelect": "请选择您是否出席。",
   "rsvp.err.answerAllEvents": "请为每项活动选择是否出席。",
+  "rsvp.err.noEventChosen": "您选择了出席，但所有活动都选了无法出席。请至少选择一项要出席的活动，或更改您的出席回复。",
   "rsvp.err.emailInvalid": "请输入有效的电子邮箱地址。",
   "rsvp.err.pinRequired": "请输入请柬上的回复密码。",
   "rsvp.err.pinInvalid": "密码不正确 — 请核对您的请柬。",
