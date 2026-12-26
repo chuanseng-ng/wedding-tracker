@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-26] — Calendar invites
+
+### Changed
+
+- **Add to Calendar and the confirmation email now give the same event**, with the real start time in the wedding's time zone. It ends 3 hours after the meal starts; before, the email's version ended as the meal began and the button's was all-day.
+- **Wedding Timezone** on the Wedding Page tab is always shown, because calendar invites use it. It was previously **Deadline Timezone**, visible only with the deadline lock on.
+
+### Fixed
+
+- A venue address with more than one line no longer produces a calendar file that apps reject.
+- Confirmation emails no longer fail to send when the solemnisation or meal time isn't set.
+
+---
+
 ## [2026-12-24] — Event answers stay in step with the overall RSVP
 
 ### Added
