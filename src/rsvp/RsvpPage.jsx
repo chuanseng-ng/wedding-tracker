@@ -5,7 +5,8 @@ import { cleanName, cleanNotes, cleanParty, cleanRelationshipGroup, cleanFriendS
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
 import { localizeEvents } from "../lib/eventLocalize.js";
-import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, everyEventDeclined, allowsPlusOnes } from "../lib/rsvpFormPayload.js";
+import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, everyEventDeclined } from "../lib/rsvpFormPayload.js";
+import { plusOneLimitFor } from "../lib/plusOnes.js";
 import { visibleEventsFor } from "../lib/eventVisibility.js";
 import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey } from "../lib/openRsvp.js";
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
@@ -102,11 +103,12 @@ export default function RsvpPage() {
   const locEvents = localizeEvents(invitedEvents, locale);
   const useSmartForm = locEvents.length > 0;
   const visibleEvents = visibleEventsFor(locEvents, relationshipGroup);
-  const plusOnesAllowed = allowsPlusOnes(relationshipGroup);
+  const plusOneLimit = plusOneLimitFor(wedding?.plus_one_limits, relationshipGroup);
+  const allowedPlusOnes = plusOneNames.slice(0, plusOneLimit);
 
   const bodies = [
     { key: PRIMARY_KEY, name, is_primary: true },
-    ...(plusOnesAllowed ? plusOneNames : []).map((nm, i) => ({ key: `p${i}`, name: nm, is_primary: false })),
+    ...allowedPlusOnes.map((nm, i) => ({ key: `p${i}`, name: nm, is_primary: false })),
   ];
 
   const setBodyStatus = (bodyKey, eventId, status) => {
@@ -277,8 +279,8 @@ export default function RsvpPage() {
           p_relationship_group: cleanRelationshipGroup(relationshipGroup),
           p_friend_subgroup:    relationshipGroup === "friends" ? cleanFriendSubgroup(friendSubgroup) : "",
           p_party:              cleanParty(closerTo),
-          p_plus_one_names:     attending && plusOnesAllowed
-            ? plusOneNames.map((n) => cleanName(n)).filter(Boolean).slice(0, 6)
+          p_plus_one_names:     attending
+            ? allowedPlusOnes.map((n) => cleanName(n)).filter(Boolean)
             : [],
           p_event_responses:    attending
             ? buildEventResponses({
@@ -298,8 +300,8 @@ export default function RsvpPage() {
           p_party:              cleanParty(closerTo),
           p_email:              cleanEmail(email),
           p_wants_to_speak:     attending ? cleanSpeech(wantsToSpeak) : "",
-          p_plus_one_names:     attending && plusOnesAllowed
-            ? plusOneNames.map((n) => cleanName(n)).filter(Boolean).slice(0, 6)
+          p_plus_one_names:     attending
+            ? allowedPlusOnes.map((n) => cleanName(n)).filter(Boolean)
             : [],
         });
       }
@@ -466,8 +468,8 @@ export default function RsvpPage() {
 
             {useSmartForm && attending === true && (
               <SmartEventsSection
-                plusOnesAllowed={plusOnesAllowed}
-                plusOneNames={plusOneNames}
+                plusOneLimit={plusOneLimit}
+                plusOneNames={allowedPlusOnes}
                 onPlusOneCountChange={(n) => handlePlusOneCountChange(n, true)}
                 onPlusOneNameChange={handlePlusOneNameChange}
                 visibleEvents={visibleEvents}
@@ -494,8 +496,8 @@ export default function RsvpPage() {
                 onDietaryChange={setDietary}
                 wantsToSpeak={wantsToSpeak}
                 onWantsToSpeakChange={setWantsToSpeak}
-                plusOnesAllowed={plusOnesAllowed}
-                plusOneNames={plusOneNames}
+                plusOneLimit={plusOneLimit}
+                plusOneNames={allowedPlusOnes}
                 onPlusOneCountChange={(n) => handlePlusOneCountChange(n, false)}
                 onPlusOneNameChange={handlePlusOneNameChange}
                 wedding={w}

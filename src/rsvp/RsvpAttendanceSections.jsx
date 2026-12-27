@@ -54,7 +54,7 @@ function SpeechToggleField({ wantsToSpeak, onChange }) {
 }
 
 export function SmartEventsSection({
-  plusOnesAllowed,
+  plusOneLimit,
   plusOneNames,
   onPlusOneCountChange,
   onPlusOneNameChange,
@@ -74,7 +74,7 @@ export function SmartEventsSection({
   const { t } = useLocale();
   return (
     <>
-      {plusOnesAllowed && (
+      {plusOneLimit > 0 && (
         <div className="rsvp-field">
           <label className="rsvp-label">{t("rsvp.plus.q")}</label>
           <select
@@ -82,7 +82,7 @@ export function SmartEventsSection({
             value={plusOneNames.length}
             onChange={(e) => onPlusOneCountChange(Number(e.target.value))}
           >
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+            {Array.from({ length: plusOneLimit + 1 }, (_, n) => n).map((n) => (
               <option key={n} value={n}>
                 {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
               </option>
@@ -180,7 +180,7 @@ export function LegacyAttendanceSection({
   onDietaryChange,
   wantsToSpeak,
   onWantsToSpeakChange,
-  plusOnesAllowed,
+  plusOneLimit,
   plusOneNames,
   onPlusOneCountChange,
   onPlusOneNameChange,
@@ -223,7 +223,7 @@ export function LegacyAttendanceSection({
 
         <SpeechToggleField wantsToSpeak={wantsToSpeak} onChange={onWantsToSpeakChange} />
 
-        {plusOnesAllowed && (
+        {plusOneLimit > 0 && (
           <div className="rsvp-field">
             <label className="rsvp-label">{t("rsvp.plus.q")}</label>
             <select
@@ -231,7 +231,7 @@ export function LegacyAttendanceSection({
               value={plusOneNames.length}
               onChange={(e) => onPlusOneCountChange(Number(e.target.value))}
             >
-              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+              {Array.from({ length: plusOneLimit + 1 }, (_, n) => n).map((n) => (
                 <option key={n} value={n}>
                   {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
                 </option>

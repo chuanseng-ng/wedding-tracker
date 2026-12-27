@@ -3,6 +3,7 @@ import { cleanName, cleanVenueName, cleanVenueAddress } from "../lib/validation.
 import { MAX_PIN, cleanPin } from "../lib/openRsvp.js";
 import { blankEvent } from "../lib/eventDiff.js";
 import { EVENT_AUDIENCES } from "../lib/eventVisibility.js";
+import { MAX_PLUS_ONES, plusOneLimits } from "../lib/plusOnes.js";
 import { DEFAULT_NAME_ORDER, cleanNameOrder, coupleName } from "../lib/coupleName.js";
 import { LOCALES } from "../i18n/index.jsx";
 import "./WeddingSetupTab.css";
@@ -48,6 +49,7 @@ const blankForm = {
   enable_photowall: false,
   photowall_pin: "",
   name_order: DEFAULT_NAME_ORDER,
+  plus_one_limits: plusOneLimits(),
 };
 
 // Map a persisted wedding_events row into the local editable draft shape.
@@ -91,6 +93,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
         enable_photowall: !!wedding.enable_photowall,
         photowall_pin: wedding.photowall_pin || "",
         name_order: cleanNameOrder(wedding.name_order),
+        plus_one_limits: plusOneLimits(wedding.plus_one_limits),
       });
     }
   }, [wedding]);
@@ -108,6 +111,9 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
       </>
     );
   }
+
+  // Missing until migration 0016 has run.
+  const plusOneLimitsReady = wedding === null || "plus_one_limits" in wedding;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -197,6 +203,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
       enable_photowall: form.enable_photowall,
       photowall_pin: cleanPin(form.photowall_pin),
       name_order: cleanNameOrder(form.name_order),
+      plus_one_limits: plusOneLimitsReady ? form.plus_one_limits : undefined,
     });
   };
 
@@ -433,6 +440,36 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
               </div>
             </div>
           )}
+        </div>
+
+        {/* ── ADDITIONAL GUESTS ── */}
+        <div className="setup-card">
+          <div className="setup-card-title">Additional guests</div>
+          <div className="setup-card-sub">
+            {plusOneLimitsReady
+              ? "The most each guest can add on the RSVP form, by how they know you. “Other” also covers guests who don’t say. If you lower a limit, replies already sent stay as they are, but a guest who submits again keeps only as many as the new limit."
+              : "⚠️ To change these, run the 0016_plus_one_limits migration in Supabase, then refresh."}
+          </div>
+          <div className="setup-form-grid" style={{ marginTop: 14 }}>
+            {EVENT_AUDIENCES.map((group) => (
+              <div key={group} className="setup-form-group">
+                <label className="setup-form-label" htmlFor={`plus-ones-${group}`}>{group}</label>
+                <select
+                  id={`plus-ones-${group}`}
+                  className="setup-form-select"
+                  disabled={!plusOneLimitsReady}
+                  value={form.plus_one_limits[group]}
+                  onChange={(e) => setForm((f) => ({
+                    ...f, plus_one_limits: { ...f.plus_one_limits, [group]: Number(e.target.value) },
+                  }))}
+                >
+                  {Array.from({ length: MAX_PLUS_ONES + 1 }, (_, n) => (
+                    <option key={n} value={n}>{n === 0 ? "None" : `Up to ${n}`}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* ── OPEN RSVP (self-registration, #126) ── */}

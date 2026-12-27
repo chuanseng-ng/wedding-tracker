@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-27] — Additional guest limits
+
+### Added
+
+- **Wedding Setup → Additional guests** sets how many additional guests each group (family, friends, colleagues, other) can add on the RSVP form, from none to 6. Colleagues were fixed at none and everyone else at 6; those stay the defaults. Requires the new `0016_plus_one_limits` migration.
+
+---
+
 ## [2026-12-27] — RSVP list grouping and self-registered invitations
 
 ### Changed
