@@ -26,7 +26,7 @@ This project is configured so that:
 
 ### Required setup to be secure
 
-1. Run the migrations in `supabase/migrations/` (0001–0010; 0007 is the
+1. Run the migrations in `supabase/migrations/` (0001–0013; 0007 is the
    optional email automation) in your Supabase project.
 2. In **Authentication → Providers → Email**, create one helper user and
    **disable public sign-ups** so strangers can't self-register an account.
@@ -176,13 +176,15 @@ This project is configured so that:
   authenticated couple ([`0003_weddings_page.sql`](supabase/migrations/0003_weddings_page.sql) §3;
   public read stays — the bucket serves the hero/section images).
 
-- **RSVP-by-name is anonymous by design.** `find_guest_by_name` and
-  `submit_rsvp_by_name` are executable by `anon` so guests can RSVP with just
-  their invitation name. The tradeoff: anyone can probe whether a name is on the
-  guest list and submit/alter that guest's RSVP without a token. The token deep
-  link (`/rsvp?token=…`) is the stricter path; if the enumeration tradeoff is
-  unacceptable for your deployment, revoke the by-name RPCs from `anon` and send
-  token links only.
+- **RSVP name lookup is anonymous by design.** `find_guest_by_name` is
+  executable by `anon` so guests can find their invitation by name. The
+  tradeoff: anyone can probe whether a name is on the guest list. The legacy
+  `submit_rsvp_by_name` RPC was retired in
+  [`0013_security_and_wishes_fixes.sql`](supabase/migrations/0013_security_and_wishes_fixes.sql);
+  RSVPs are submitted with the guest's token. The token deep link
+  (`/rsvp?token=…`) is the stricter path; if the enumeration tradeoff is
+  unacceptable for your deployment, revoke `find_guest_by_name` from `anon` and
+  send token links only.
 
 - **A personalised RSVP link or QR code works for whoever holds it.** The
   `?token=…` link carries no further check, and it is what a guest's **RSVP
