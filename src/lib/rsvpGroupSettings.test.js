@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { plusOneLimits, plusOneLimitFor } from "./plusOnes.js";
+import { plusOneLimits, plusOneLimitFor, speechGroups, asksForSpeech } from "./rsvpGroupSettings.js";
 
 describe("plusOneLimits", () => {
   it("lets everyone but colleagues bring 6 until the couple changes it", () => {
@@ -22,5 +22,18 @@ describe("plusOneLimitFor", () => {
   it("treats no answer and the playful option as Other", () => {
     expect(plusOneLimitFor({ other: 1 }, "")).toBe(1);
     expect(plusOneLimitFor({ other: 1 }, "complicated")).toBe(1);
+  });
+});
+
+describe("speech groups", () => {
+  it("asks everyone until the couple chooses", () => {
+    for (const g of ["family", "colleagues", "", "complicated"]) expect(asksForSpeech(null, g)).toBe(true);
+  });
+  it("asks only the chosen groups, or nobody", () => {
+    expect(asksForSpeech(["family"], "family")).toBe(true);
+    expect(asksForSpeech(["family"], "friends")).toBe(false);
+    expect(asksForSpeech(["family"], "")).toBe(false);
+    expect(asksForSpeech(["other"], "complicated")).toBe(true);
+    expect(speechGroups([])).toEqual([]);
   });
 });

@@ -244,3 +244,41 @@ describe("additional guest limits", () => {
     expect(await submit(await open({}, "colleagues"))).toEqual([]);
   });
 });
+
+describe("meal options and speech question", () => {
+  const open = async (config, guest) => {
+    rpcMock.mockReset();
+    rpcMock.mockImplementation((fn) => Promise.resolve(
+      fn === "get_wedding_config" ? [{ bride_name: "B", groom_name: "G", ...config }]
+        : fn === "get_guest_by_rsvp_token"
+          ? [{ name: "Alice", email: "a@example.com", rsvp_status: "confirmed", plus_one_names: [], ...guest }]
+          : null));
+    const { container } = renderRsvp();
+    await waitFor(() => expect(container.querySelector(".meal-opt")).toBeTruthy());
+    return container;
+  };
+  const meals = (container) => [...container.querySelectorAll(".meal-opt")].map((m) => m.textContent.trim());
+  const submit = async (container) => {
+    fireEvent.click(container.querySelector(".rsvp-submit"));
+    await waitFor(() => expect(rpcMock.mock.calls.some(([fn]) => fn === "submit_rsvp")).toBe(true));
+    return rpcMock.mock.calls.find(([fn]) => fn === "submit_rsvp")[1];
+  };
+
+  it("offers the couple's meals and sends the one chosen", async () => {
+    const container = await open({ meal_options: "Chicken, Fish" }, {});
+    await waitFor(() => expect(meals(container)).toEqual(["Chicken", "Fish"]));
+    fireEvent.click(screen.getByText("Fish"));
+    expect((await submit(container)).p_meal_choice).toBe("Fish");
+  });
+
+  it("asks only the chosen groups about a speech and keeps other saved answers", async () => {
+    const config = { speech_groups: ["family"] };
+    const colleague = await open(config, { relationship_group: "colleagues", wants_to_speak: "yes" });
+    await waitFor(() => expect(screen.queryByText(/speech/i)).toBeNull());
+    expect((await submit(colleague)).p_wants_to_speak).toBeNull();
+    cleanup();
+    const family = await open(config, { relationship_group: "family", wants_to_speak: "yes" });
+    expect(screen.getByText(/speech/i)).toBeTruthy();
+    expect((await submit(family)).p_wants_to_speak).toBe("yes");
+  });
+});

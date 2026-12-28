@@ -3,7 +3,7 @@ import { cleanName, cleanVenueName, cleanVenueAddress } from "../lib/validation.
 import { MAX_PIN, cleanPin } from "../lib/openRsvp.js";
 import { blankEvent } from "../lib/eventDiff.js";
 import { EVENT_AUDIENCES } from "../lib/eventVisibility.js";
-import { MAX_PLUS_ONES, plusOneLimits } from "../lib/plusOnes.js";
+import { MAX_PLUS_ONES, plusOneLimits, speechGroups } from "../lib/rsvpGroupSettings.js";
 import { DEFAULT_NAME_ORDER, cleanNameOrder, coupleName } from "../lib/coupleName.js";
 import { LOCALES } from "../i18n/index.jsx";
 import "./WeddingSetupTab.css";
@@ -50,6 +50,7 @@ const blankForm = {
   photowall_pin: "",
   name_order: DEFAULT_NAME_ORDER,
   plus_one_limits: plusOneLimits(),
+  speech_groups: speechGroups(),
 };
 
 // Map a persisted wedding_events row into the local editable draft shape.
@@ -94,6 +95,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
         photowall_pin: wedding.photowall_pin || "",
         name_order: cleanNameOrder(wedding.name_order),
         plus_one_limits: plusOneLimits(wedding.plus_one_limits),
+        speech_groups: speechGroups(wedding.speech_groups),
       });
     }
   }, [wedding]);
@@ -113,7 +115,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
   }
 
   // Missing until migration 0016 has run.
-  const plusOneLimitsReady = wedding === null || "plus_one_limits" in wedding;
+  const groupSettingsReady = wedding === null || "speech_groups" in wedding;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -203,7 +205,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
       enable_photowall: form.enable_photowall,
       photowall_pin: cleanPin(form.photowall_pin),
       name_order: cleanNameOrder(form.name_order),
-      plus_one_limits: plusOneLimitsReady ? form.plus_one_limits : undefined,
+      ...(groupSettingsReady && { plus_one_limits: form.plus_one_limits, speech_groups: form.speech_groups }),
     });
   };
 
@@ -446,9 +448,9 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
         <div className="setup-card">
           <div className="setup-card-title">Additional guests</div>
           <div className="setup-card-sub">
-            {plusOneLimitsReady
+            {groupSettingsReady
               ? "The most each guest can add on the RSVP form, by how they know you. “Other” also covers guests who don’t say. If you lower a limit, replies already sent stay as they are, but a guest who submits again keeps only as many as the new limit."
-              : "⚠️ To change these, run the 0016_plus_one_limits migration in Supabase, then refresh."}
+              : "⚠️ To change these, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
           </div>
           <div className="setup-form-grid" style={{ marginTop: 14 }}>
             {EVENT_AUDIENCES.map((group) => (
@@ -457,7 +459,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
                 <select
                   id={`plus-ones-${group}`}
                   className="setup-form-select"
-                  disabled={!plusOneLimitsReady}
+                  disabled={!groupSettingsReady}
                   value={form.plus_one_limits[group]}
                   onChange={(e) => setForm((f) => ({
                     ...f, plus_one_limits: { ...f.plus_one_limits, [group]: Number(e.target.value) },
@@ -468,6 +470,34 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
                   ))}
                 </select>
               </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── SPEECHES ── */}
+        <div className="setup-card">
+          <div className="setup-card-title">Speeches</div>
+          <div className="setup-card-sub">
+            {groupSettingsReady
+              ? "Who the RSVP form asks about giving a speech. “Other” also covers guests who don’t say how they know you. Answers you already have are kept."
+              : "⚠️ To change this, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
+          </div>
+          <div className="smart-checks" role="group" aria-label="Ask about a speech" style={{ marginTop: 14 }}>
+            {EVENT_AUDIENCES.map((group) => (
+              <label key={group} className="smart-check" style={{ textTransform: "capitalize" }}>
+                <input
+                  type="checkbox"
+                  disabled={!groupSettingsReady}
+                  checked={form.speech_groups.includes(group)}
+                  onChange={(e) => setForm((f) => ({
+                    ...f,
+                    speech_groups: e.target.checked
+                      ? [...f.speech_groups, group]
+                      : f.speech_groups.filter((g) => g !== group),
+                  }))}
+                />
+                {group}
+              </label>
             ))}
           </div>
         </div>

@@ -1,19 +1,22 @@
 -- ─────────────────────────────────────────────────────────────────────────────
--- 0016_plus_one_limits.sql
+-- 0016_rsvp_group_settings.sql
 --
--- How many additional guests each relationship group may add on the RSVP form,
--- set in Wedding Setup, e.g. {"family": 6, "colleagues": 0}. A group that isn't
--- listed uses the app's default (src/lib/plusOnes.js), so nothing changes until
--- the couple saves a limit. The couple writes it under the existing
--- weddings_write policy.
+-- RSVP form settings by relationship group, set in Wedding Setup:
+--   * plus_one_limits: how many additional guests each group may add, e.g.
+--     {"family": 6, "colleagues": 0}. A group that isn't listed uses the app's
+--     default (src/lib/rsvpGroupSettings.js).
+--   * speech_groups: the groups asked about giving a speech. Null asks everyone.
+-- Nothing changes until the couple saves them, which the existing weddings_write
+-- policy allows.
 --
 -- Idempotent. get_wedding_config is reproduced from 0011 because Postgres cannot
--- patch a body; only plus_one_limits is new.
+-- patch a body; only the two new columns are added.
 -- ─────────────────────────────────────────────────────────────────────────────
 
 alter table public.weddings
   add column if not exists plus_one_limits jsonb not null default '{}'::jsonb
-    check (jsonb_typeof(plus_one_limits) = 'object');
+    check (jsonb_typeof(plus_one_limits) = 'object'),
+  add column if not exists speech_groups text[];
 
 drop function if exists public.get_wedding_config();
 
@@ -54,6 +57,7 @@ returns table (
   enable_photowall        boolean,
   name_order              text,
   plus_one_limits         jsonb,
+  speech_groups           text[],
   lock_rsvp_after_deadline boolean,
   wedding_timezone        text,
   rsvp_locked             boolean
@@ -107,6 +111,7 @@ as $$
     coalesce(enable_photowall, false),
     coalesce(name_order, 'bride_first'),
     plus_one_limits,
+    speech_groups,
     coalesce(lock_rsvp_after_deadline, false),
     coalesce(nullif(trim(wedding_timezone), ''), 'Asia/Singapore'),
     public.is_rsvp_locked()
