@@ -2,9 +2,11 @@ import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react"
 import { sb, isDemoMode } from "../lib/supabase.js";
 import { cleanName, cleanAmount } from "../lib/validation.js";
 import { toCSV } from "../lib/csv.js";
+import { HOME, helperView, parseViewHash, viewHash } from "../lib/adminView.js";
 import { coupleName } from "../lib/coupleName.js";
 import { guestMatchesSearch } from "../lib/guestSearch.js";
 import { resolveDeletion } from "../lib/guestSelection.js";
+import { Camera, ListBullets, ListChecks, Sparkle, Wallet } from "@phosphor-icons/react";
 import { Icon } from "../shared/icons.jsx";
 import { useAuthSession } from "./hooks/useAuthSession.js";
 import { useWeddingConfig } from "./hooks/useWeddingConfig.js";
@@ -44,14 +46,20 @@ const TAB_FALLBACK = (
 const ANGBAO_ENABLED = import.meta.env.VITE_ENABLE_ANGBAO !== "false";
 const PHOTOWALL_ENABLED = import.meta.env.VITE_ENABLE_PHOTOWALL !== "false";
 
+const UNAVAILABLE_VIEWS = [
+  ...(!ANGBAO_ENABLED || isDemoMode ? ["submissions"] : []),
+  ...(PHOTOWALL_ENABLED ? [] : ["photowall-live"]),
+];
+
 const EMPTY_GUEST_FORM = { name: "", table_number: "", notes: "", party: "", is_vip: false };
 
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function WeddingTracker() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [mode, setMode] = useState("planning"); // "planning" | "dday"
-  const [view, setView] = useState("rsvp");
+  const [at, setAt] = useState(() => parseViewHash(window.location.hash, UNAVAILABLE_VIEWS));
+  const { mode, view } = at; // mode: "planning" | "dday"
+  const [managing, setManaging] = useState(false); // D-Day: guest list editing shown
   const [modal, setModal] = useState(null); // 'add' | 'edit' | 'upload' | 'approve' | 'delete-confirm'
   const [editGuest, setEditGuest] = useState(null);
   const [formNameError, setFormNameError] = useState("");
@@ -85,14 +93,13 @@ export default function WeddingTracker() {
   }, []);
 
   const { reportUnsaved, canLeave } = useUnsavedGuard();
-  const openView = (next) => { if (next === view || canLeave("page")) setView(next); };
+  const openView = (next) => { if (next === view || canLeave("page")) setAt({ mode, view: next }); };
   const closeSetup = () => { if (canLeave("setup")) setSetupOpen(false); };
 
   const auth = useAuthSession({
     onHelperLanding: () => {
       // Helpers land on the D-Day guest list, not the couple's planning view.
-      setMode("dday");
-      setView("guests");
+      setAt(helperView);
     },
   });
 
@@ -131,8 +138,8 @@ export default function WeddingTracker() {
   const handleSignOut = () => {
     if (!canLeave("page")) return;
     auth.signOut(() => {
-      setMode("planning");
-      setView("rsvp");
+      setAt(HOME);
+      setManaging(false);
       guestStore.resetGuestState();
       config.resetConfigSessionData();
       setWishesGuests(null);
@@ -146,6 +153,22 @@ export default function WeddingTracker() {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  // Keep the open tab in the address, and in sight among the tabs.
+  const tabsRef = useRef(null);
+  useEffect(() => {
+    if (!unlocked) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + viewHash({ mode, view }));
+    const tabs = tabsRef.current;
+    const active = tabs?.querySelector(".view-tab.active");
+    if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+  }, [unlocked, mode, view]);
+
+  // Helpers can't read the guests table, so their wishes are loaded on opening the tab.
+  useEffect(() => {
+    if (!unlocked || isDemoMode || role !== "helper" || view !== "wishes-wrapped") return;
+    sb.getWishesGuests().then(setWishesGuests).catch(() => showToast("Could not load wishes — check connection"));
+  }, [unlocked, role, view, showToast]);
 
   // Auto-open setup modal on first launch (no wedding row yet).
   useEffect(() => {
@@ -171,9 +194,8 @@ export default function WeddingTracker() {
   }, [unlocked, loadSubmissions]);
 
   const switchMode = (newMode) => {
-    if (!canLeave("page")) return;
-    setMode(newMode);
-    setView(newMode === "planning" ? "rsvp" : "guests");
+    if (newMode === mode || !canLeave("page")) return;
+    setAt(newMode === "planning" ? HOME : { mode: "dday", view: "guests" });
   };
 
   // ── Guest-upload review (Submissions tab) ───────────────────────────────────
@@ -387,15 +409,15 @@ export default function WeddingTracker() {
           )}
           {mode === "planning" ? (
             <>
-              <div className="stat-pill">
+              <div className="stat-pill stat-pill-wide">
                 <span className="num">{rsvpConfirmed}/{total}</span>
                 <span className="lbl">Confirmed</span>
               </div>
-              <div className="stat-pill">
+              <div className="stat-pill stat-pill-wide">
                 <span className="num">{rsvpHeadcount}</span>
                 <span className="lbl">Headcount</span>
               </div>
-              <div className="stat-pill">
+              <div className="stat-pill stat-pill-wide">
                 <span className="num">{rsvpPending}</span>
                 <span className="lbl">Pending</span>
               </div>
@@ -406,7 +428,7 @@ export default function WeddingTracker() {
                 <span className="num">{arrived}/{guests.length}</span>
                 <span className="lbl">Arrived</span>
               </div>
-              <div className="stat-pill">
+              <div className="stat-pill stat-pill-wide">
                 <span className="num">{guests.length > 0 ? Math.round((arrived / guests.length) * 100) : 0}%</span>
                 <span className="lbl">Attendance</span>
               </div>
@@ -442,7 +464,7 @@ export default function WeddingTracker() {
       </header>
 
       {/* VIEW TABS */}
-      <div className="view-tabs">
+      <div className="view-tabs" ref={tabsRef}>
         {mode === "planning" ? (
           <>
             <button className={`view-tab ${view === "rsvp" ? "active" : ""}`} onClick={() => openView("rsvp")}>
@@ -455,25 +477,25 @@ export default function WeddingTracker() {
               <Icon.Star /> Wedding Page
             </button>
             <button className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`} onClick={() => openView("wishes-wrapped")}>
-              ✨ Wishes Wrapped
+              <Sparkle /> Wishes Wrapped
             </button>
             {role === "couple" && (
               <button className={`view-tab ${view === "budget" ? "active" : ""}`} onClick={() => openView("budget")}>
-                💰 Budget
+                <Wallet /> Budget
               </button>
             )}
             {role === "couple" && (
               <button className={`view-tab ${view === "checklist" ? "active" : ""}`} onClick={() => openView("checklist")}>
-                ✅ Checklist
+                <ListChecks /> Checklist
               </button>
             )}
             {role === "couple" && (
               <button className={`view-tab ${view === "photowall" ? "active" : ""}`} onClick={() => openView("photowall")}>
-                📸 Photowall
+                <Camera /> Photowall
               </button>
             )}
             <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
-              📋 Runsheet
+              <ListBullets /> Runsheet
             </button>
           </>
         ) : (
@@ -491,35 +513,30 @@ export default function WeddingTracker() {
               </button>
             )}
             <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
-              📋 Runsheet
+              <ListBullets /> Runsheet
             </button>
             {PHOTOWALL_ENABLED && (
               <button className={`view-tab ${view === "photowall-live" ? "active" : ""}`} onClick={() => openView("photowall-live")}>
-                📸 Photowall
+                <Camera /> Photowall
               </button>
             )}
             <button
               className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`}
-              onClick={() => {
-                openView("wishes-wrapped");
-                if (role === "helper" && !isDemoMode) {
-                  sb.getWishesGuests().then(setWishesGuests).catch(() => syncFail("Could not load wishes — check connection"));
-                }
-              }}
+              onClick={() => openView("wishes-wrapped")}
             >
-              ✨ Wishes
+              <Sparkle /> Wishes
             </button>
           </>
         )}
       </div>
 
       {/* TOOLBAR */}
-      <div className="toolbar">
+      <div className={`toolbar ${mode === "dday" && (view === "guests" || view === "tables") ? "toolbar-sticky" : ""}`}>
         {mode === "dday" && (view === "guests" || view === "tables") && (
           <>
             <div className="search-wrap">
               <Icon.Search />
-              <input className="search-input" placeholder="Search name, table, or #draw-number…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className="search-input" type="search" aria-label="Search guests" placeholder="Search name, table, or #draw-number…" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="filter-tabs">
               {[
@@ -535,7 +552,7 @@ export default function WeddingTracker() {
             </div>
           </>
         )}
-        {((mode === "planning" && view === "rsvp") || (mode === "dday" && view === "guests")) && role !== "helper" && (
+        {((mode === "planning" && view === "rsvp") || (managing && mode === "dday" && view === "guests")) && role !== "helper" && (
           <>
             <button className="btn btn-outline" onClick={() => setModal("upload")}>
               <Icon.Upload /> Import CSV
@@ -547,13 +564,18 @@ export default function WeddingTracker() {
         )}
         {mode === "dday" && view !== "photowall-live" && view !== "wishes-wrapped" && (
           <>
-            {role !== "helper" && (
+            {role !== "helper" && view === "guests" && (
+              <button className="btn btn-outline btn-sm" aria-expanded={managing} onClick={() => setManaging(!managing)}>
+                {managing ? "Done" : "Manage guests"}
+              </button>
+            )}
+            {role !== "helper" && (managing || view !== "guests") && (
               <>
-                <button className="btn btn-outline btn-sm" onClick={exportCSV} title="Export CSV"><Icon.Download /></button>
+                <button className="btn btn-outline btn-sm" onClick={exportCSV} title="Export CSV" aria-label="Export CSV"><Icon.Download /></button>
                 <button className="btn btn-outline btn-sm" onClick={backupJSON} title="Backup (JSON)">Backup</button>
               </>
             )}
-            <button className="btn btn-outline btn-sm" onClick={guestStore.loadGuests} title="Refresh"><Icon.Refresh /></button>
+            <button className="btn btn-outline btn-sm" onClick={guestStore.loadGuests} title="Refresh" aria-label="Refresh"><Icon.Refresh /></button>
           </>
         )}
       </div>
@@ -584,6 +606,7 @@ export default function WeddingTracker() {
             </div>
           ) : view === "guests" ? (
             <DdayGuestsView
+              managing={managing}
               filtered={filtered}
               role={role}
               angbaoEnabled={ANGBAO_ENABLED}

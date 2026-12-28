@@ -15,6 +15,7 @@ export function DdayGuestsView({
   onEndEditAmount,
   onEditGuest,
   onDeleteGuest,
+  managing = false,
 }) {
   return (
     <div className="guest-grid">
@@ -22,11 +23,11 @@ export function DdayGuestsView({
         <div className="empty">
           <div className="empty-icon">🌸</div>
           <div className="empty-text">No guests found</div>
-          <div className="empty-sub">Try a different search or add guests above</div>
+          <div className="empty-sub">Try a different search or filter</div>
         </div>
       ) : filtered.map((g) => (
         <div key={g.id} className={`guest-card ${g.checked_in ? "checked-in" : "not-arrived"}`}>
-          <button className={`checkin-btn ${g.checked_in ? "in" : "out"}`} onClick={() => onToggleCheckIn(g)}>
+          <button className={`checkin-btn ${g.checked_in ? "in" : "out"}`} aria-label={`${g.checked_in ? "Undo check-in for" : "Check in"} ${g.name}`} onClick={() => onToggleCheckIn(g)}>
             {g.checked_in ? <Icon.Check /> : <Icon.Plus />}
           </button>
           <div className="guest-info">
@@ -53,6 +54,7 @@ export function DdayGuestsView({
               {role !== "helper" && g.angbao_given && (
                 <input
                   className="amount-input"
+                  aria-label={`Ang-bao amount from ${g.name}`}
                   type="number"
                   placeholder="$0"
                   value={g.angbao_amount || ""}
@@ -65,12 +67,12 @@ export function DdayGuestsView({
               {g.draw_number ? <span className="draw-badge" title="Lucky-draw number">🎟 #{g.draw_number}</span> : null}
             </div>
           )}
-          {role !== "helper" && (
+          {role !== "helper" && managing && (
             <div className="guest-actions">
-              <button className="icon-btn" onClick={() => onEditGuest(g)}>
+              <button className="icon-btn" aria-label={`Edit ${g.name}`} onClick={() => onEditGuest(g)}>
                 <Icon.Edit />
               </button>
-              <button className="icon-btn danger" onClick={() => onDeleteGuest(g)}><Icon.Trash /></button>
+              <button className="icon-btn danger" aria-label={`Delete ${g.name}`} onClick={() => onDeleteGuest(g)}><Icon.Trash /></button>
             </div>
           )}
         </div>
@@ -136,7 +138,7 @@ export function DdayTablesView({
                       {g.name}
                     </button>
                     {angbaoEnabled && g.angbao_given && <span style={{ fontSize: "14px" }}>🧧</span>}
-                    {g.is_vip && <span style={{ fontSize: "12px", color: "var(--gold)" }}>★</span>}
+                    {g.is_vip && <span style={{ fontSize: "12px", color: "var(--gold-dark)" }} role="img" aria-label="VIP">★</span>}
                     {activePopup === g.id && (
                       <div className="guest-quick-popup">
                         <div className="popup-name">{g.name}</div>
@@ -145,6 +147,7 @@ export function DdayTablesView({
                           <button
                             className={`checkin-btn ${g.checked_in ? "in" : "out"}`}
                             style={{ width: "32px", height: "32px" }}
+                            aria-label={g.checked_in ? "Undo check-in" : "Check in"}
                             onClick={(e) => { e.stopPropagation(); onToggleCheckIn(g); }}
                           >
                             {g.checked_in ? <Icon.Check /> : <Icon.Plus />}
@@ -166,6 +169,7 @@ export function DdayTablesView({
                             <span className="popup-label">Amount ($)</span>
                             <input
                               className="popup-amount"
+                              aria-label="Ang-bao amount"
                               type="number"
                               placeholder="0"
                               value={g.angbao_amount || ""}

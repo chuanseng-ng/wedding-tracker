@@ -469,7 +469,7 @@ The trigger silently no-ops until both secrets exist — guests can RSVP normall
 
 ### Via the app
 
-Admin → D-Day mode → toolbar → **Add Guest** or **Import CSV**.
+Admin → **RSVP** tab → **Add Guest** or **Import CSV**. On the day, use D-Day → **Guest List** → **Manage guests**, which also shows Backup and each guest's edit and delete buttons.
 
 ### CSV format
 
@@ -537,7 +537,7 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
 2. Import your guest list via CSV (or add guests one by one)
 3. Share the RSVP link with your guests — a few ways, all in the **RSVP tab**:
    - Paste `https://your-app.vercel.app/rsvp` in your wedding group chat, or click the toolbar **▦ RSVP QR** button to show that same generic link as a QR code (with a PNG download) for a slide or a sign
-   - Each guest row has a **🔗 Link** button that copies their *personalised* pre-filled RSVP link, and a **▦ QR** button that shows it as a QR code
+   - Under **More**, each guest row has a **🔗 Link** button that copies their *personalised* pre-filled RSVP link, and a **▦ QR** button that shows it as a QR code
    - Sending physical invitations? Click **🖨️ Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
    - Inviting guests by chat? Make a picture to send with **💌 General invite** or **💌 Invite** — see [Sending digital invites](#sending-digital-invites) below
 4. Guests fill in the RSVP form — responses appear in the **RSVP tab** in real time

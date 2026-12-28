@@ -41,6 +41,7 @@ export default function RsvpTab({
   const [statusFilter, setStatusFilter] = useState("all");
   const [partyFilter, setPartyFilter] = useState("all");
   const [editingId, setEditingId] = useState(null);
+  const [moreId, setMoreId] = useState(null); // row showing its less-used buttons
   const [editForm, setEditForm] = useState({});
   const [savingId, setSavingId] = useState(null);
   const [qrTarget, setQrTarget] = useState(null); // { url, title, filename }
@@ -334,6 +335,7 @@ export default function RsvpTab({
           </div>
           <select
             className="rsvp-party-select"
+            aria-label="Side"
             value={partyFilter}
             onChange={(e) => setPartyFilter(e.target.value)}
           >
@@ -467,22 +469,6 @@ export default function RsvpTab({
                       (g.rsvp_status === "confirmed" ? "No meal set" : "—")}
                   </span>
                   <div className="rsvp-row-actions">
-                    <button
-                      className="rsvp-btn rsvp-btn-link"
-                      onClick={() => copyLink(g)}
-                      title="Copy RSVP link"
-                    >
-                      🔗 Link
-                    </button>
-                    {g.rsvp_token && (
-                      <button
-                        className="rsvp-btn rsvp-btn-link"
-                        onClick={() => showGuestQr(g)}
-                        title="Show RSVP QR code"
-                      >
-                        ▦ QR
-                      </button>
-                    )}
                     {!g.primary_guest_id && g.rsvp_token && (
                       <button
                         className="rsvp-btn rsvp-btn-link"
@@ -501,12 +487,40 @@ export default function RsvpTab({
                       {editingId === g.id ? "Cancel" : "Edit"}
                     </button>
                     <button
-                      className="rsvp-btn rsvp-btn-delete"
-                      onClick={() => onDelete(g)}
-                      title="Delete guest"
+                      className="rsvp-btn rsvp-btn-link"
+                      aria-expanded={moreId === g.id}
+                      aria-label={`More for ${g.name}`}
+                      onClick={() => setMoreId(moreId === g.id ? null : g.id)}
                     >
-                      🗑 Delete
+                      {moreId === g.id ? "Less" : "More"}
                     </button>
+                    {moreId === g.id && (
+                      <div className="rsvp-row-more">
+                        <button
+                          className="rsvp-btn rsvp-btn-link"
+                          onClick={() => copyLink(g)}
+                          title="Copy RSVP link"
+                        >
+                          🔗 Link
+                        </button>
+                        {g.rsvp_token && (
+                          <button
+                            className="rsvp-btn rsvp-btn-link"
+                            onClick={() => showGuestQr(g)}
+                            title="Show RSVP QR code"
+                          >
+                            ▦ QR
+                          </button>
+                        )}
+                        <button
+                          className="rsvp-btn rsvp-btn-delete"
+                          onClick={() => onDelete(g)}
+                          title="Delete guest"
+                        >
+                          🗑 Delete
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 

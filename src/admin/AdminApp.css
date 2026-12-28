@@ -75,6 +75,8 @@
   background: var(--warm-white);
   border-bottom: 1px solid rgba(201,168,76,0.2);
 }
+.toolbar:empty { display: none; }
+.toolbar-sticky { position: sticky; top: 0; z-index: 50; }
 .search-wrap {
   flex: 1; min-width: 200px; max-width: 360px;
   position: relative;
@@ -124,10 +126,17 @@
   display: flex;
   gap: 0;
   border-bottom: 1px solid rgba(201,168,76,0.2);
-  background: var(--warm-white);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  position: relative;
+  /* A shadow at either edge while there are more tabs that way. */
+  background:
+    linear-gradient(to right, var(--warm-white) 40%, transparent) left / 48px 100% no-repeat local,
+    linear-gradient(to left, var(--warm-white) 40%, transparent) right / 48px 100% no-repeat local,
+    linear-gradient(to right, rgba(92,74,42,0.4), transparent) left / 18px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(92,74,42,0.4), transparent) right / 18px 100% no-repeat scroll,
+    var(--warm-white);
 }
 .view-tabs::-webkit-scrollbar { display: none; }
 .view-tab {
@@ -137,7 +146,7 @@
   border-bottom: 2px solid transparent; margin-bottom: -1px;
   transition: all 0.15s; display: flex; align-items: center; gap: 6px;
 }
-.view-tab svg { width: 14px; }
+.view-tab svg { width: 14px; height: 14px; flex-shrink: 0; }
 .view-tab.active { color: var(--charcoal); opacity: 1; border-bottom-color: var(--gold); }
 
 /* GUEST LIST */
@@ -182,7 +191,7 @@
   background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
   padding: 2px 8px; border-radius: 20px; font-size: 12px; color: var(--brown);
 }
-.time-badge { color: var(--green); font-size: 12px; }
+.time-badge { color: #24573f; font-size: 12px; }
 
 .angbao-area { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .angbao-toggle {
@@ -485,10 +494,17 @@
 
 /* RESPONSIVE */
 @media (max-width: 640px) {
-  .header { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+  .header { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+  .header-title { font-size: 22px; }
+  .header-subtitle, .stat-pill-wide { display: none; }
   .header-stats { flex-wrap: wrap; gap: 8px; width: 100%; }
-  .stat-pill { padding: 6px 10px; }
-  .toolbar { padding: 12px 16px; }
+  .stat-pill { flex-direction: row; gap: 5px; padding: 4px 9px; }
+  .stat-pill .num { font-size: 17px; }
+  .stat-pill .lbl { letter-spacing: 0; text-transform: none; }
+  .mode-btn { padding: 8px 10px; }
+  .toolbar { padding: 10px 16px; gap: 8px; }
+  .search-wrap { flex-basis: 100%; max-width: none; }
+  .filter-tab { padding: 7px 9px; }
   .content { padding: 16px; }
   .view-tabs { padding: 0 12px; }
   .view-tab { padding: 12px 14px; font-size: 12px; white-space: nowrap; }

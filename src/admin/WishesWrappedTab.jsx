@@ -329,7 +329,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '20px', marginBottom: '8px' }}>
             Ready to generate your Wrapped
           </div>
-          <div style={{ fontSize: '13px', opacity: 0.65 }}>
+          <div style={{ fontSize: '13px' }}>
             Click &ldquo;Generate Wrapped&rdquo; to analyse {rawWishers.length} guest {rawWishers.length === 1 ? 'message' : 'messages'}
           </div>
         </div>

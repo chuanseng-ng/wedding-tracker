@@ -35,7 +35,8 @@
 .rsvp-status-declined { background: #fdf0ee; color: #c0392b; border: 1px solid rgba(192,57,43,0.3); }
 .rsvp-status-pending { background: var(--warm-white); color: var(--gold-dark); border: 1px solid rgba(201,168,76,0.3); }
 .rsvp-meal-col { font-size: 12px; color: var(--brown); opacity: 0.85; flex-shrink: 0; min-width: 90px; }
-.rsvp-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.rsvp-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 280px; }
+.rsvp-row-more { display: flex; gap: 6px; flex-basis: 100%; justify-content: flex-end; }
 .rsvp-btn { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
 .rsvp-btn-edit { border-color: rgba(201,168,76,0.3); background: var(--warm-white); color: var(--brown); }
 .rsvp-btn-edit:hover { border-color: var(--gold); color: var(--gold-dark); }
@@ -91,7 +92,20 @@
 .rsvp-event-edit-name { flex: 1; min-width: 110px; font-size: 13px; color: var(--charcoal); }
 
 @media (max-width: 640px) {
-  .rsvp-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .rsvp-tab { gap: 14px; }
+  .rsvp-stats-grid { gap: 6px; }
+  .rsvp-stat-card { padding: 10px 6px; text-align: center; }
+  .rsvp-stat-big { font-size: 26px; }
+  .rsvp-stat-label { letter-spacing: 0; text-transform: none; margin-top: 2px; }
+  .rsvp-meal-row { justify-content: center; gap: 4px; }
+  .rsvp-meal-row .rsvp-meal-chip { border: none; background: none; padding: 0; }
+  /* One row to swipe through, so the guest list isn't pushed off the screen. */
+  .rsvp-evstats { display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; }
+  .rsvp-evstat-card { flex: 0 0 78%; padding: 12px 14px; }
+  .rsvp-evstat-card:only-child { flex-basis: 100%; }
+  .rsvp-filters { gap: 8px; }
+  .rsvp-search-wrap { flex-basis: 100%; max-width: none; }
+  .rsvp-btn { min-height: 34px; }
   .rsvp-meal-col { display: none; }
   .rsvp-row-additional { margin-left: 16px; }
   .rsvp-edit-panel { grid-template-columns: 1fr; }
@@ -100,7 +114,7 @@
   .rsvp-name-col { flex: 1 1 auto; min-width: 0; }
   .rsvp-row-actions {
     flex: 0 0 100%;
-    flex-wrap: wrap;
+    max-width: none;
     justify-content: flex-end;
     padding-top: 8px;
     border-top: 1px solid rgba(201,168,76,0.08);

@@ -255,7 +255,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
                 <option value="bride_first">Bride's name first</option>
                 <option value="groom_first">Groom's name first</option>
               </select>
-              <div style={{ fontSize: 12, color: "rgba(92,74,42,0.55)", marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: "var(--brown)", marginTop: 4 }}>
                 {coupleName(form)
                   ? `Shown as “${coupleName(form)}” on your wedding page, RSVP form and emails`
                   : "Fill in both names to preview how they'll appear"}
@@ -265,7 +265,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
             <div className="setup-form-group">
               <label className="setup-form-label" htmlFor="setup-wedding-date">Wedding date <span style={{ color: "#c0392b", fontWeight: 400 }}>*</span></label>
               <input id="setup-wedding-date" className="setup-form-input" type="date" value={form.wedding_date} onChange={set("wedding_date")} required />
-              {!form.wedding_date && <div style={{ fontSize: 12, color: "rgba(92,74,42,0.55)", marginTop: 4 }}>Required for confirmation email, calendar invite &amp; countdown</div>}
+              {!form.wedding_date && <div style={{ fontSize: 12, color: "var(--brown)", marginTop: 4 }}>Required for confirmation email, calendar invite &amp; countdown</div>}
             </div>
             <div className="setup-form-group" />
 
