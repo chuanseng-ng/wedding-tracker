@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-28] — Clearer errors, and no more lost edits
+
+### Fixed
+
+- **RSVP errors appear at the question they are about.** Tapping *Confirm My RSVP* with something missing now jumps to that question; on phones the message used to sit out of sight further down the page.
+- A mistyped email is pointed out when declining too. It used to be dropped without a word.
+- **A name search that fails says so**, with a *Try again* button, instead of telling the guest there is no match.
+- **Unsaved edits are no longer lost silently.** Leaving the Wedding Page tab, closing Wedding Setup or closing the browser tab asks first.
+
+### Changed
+
+- *Save wedding page* stays in view while you scroll, and shows when there are unsaved changes.
+- Escape closes Wedding Setup.
+
+---
+
 ## [2026-12-28] — One database script for new projects
 
 ### Added

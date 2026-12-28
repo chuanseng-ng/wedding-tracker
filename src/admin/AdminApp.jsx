@@ -8,6 +8,7 @@ import { resolveDeletion } from "../lib/guestSelection.js";
 import { Icon } from "../shared/icons.jsx";
 import { useAuthSession } from "./hooks/useAuthSession.js";
 import { useWeddingConfig } from "./hooks/useWeddingConfig.js";
+import { useUnsavedGuard } from "./hooks/useUnsavedGuard.js";
 import { useGuests } from "./hooks/useGuests.js";
 import AdminLockScreen from "./AdminLockScreen.jsx";
 import { DdayGuestsView, DdayTablesView, SubmissionsView } from "./DdayCheckinView.jsx";
@@ -83,6 +84,10 @@ export default function WeddingTracker() {
     toastTimer.current = setTimeout(() => setToast(null), onUndo ? 5000 : 2500);
   }, []);
 
+  const { reportUnsaved, canLeave } = useUnsavedGuard();
+  const openView = (next) => { if (next === view || canLeave("page")) setView(next); };
+  const closeSetup = () => { if (canLeave("setup")) setSetupOpen(false); };
+
   const auth = useAuthSession({
     onHelperLanding: () => {
       // Helpers land on the D-Day guest list, not the couple's planning view.
@@ -112,11 +117,19 @@ export default function WeddingTracker() {
     angbaoEnabled: ANGBAO_ENABLED,
   });
 
+  useEffect(() => {
+    if (!setupOpen) return;
+    const onKey = (e) => { if (e.key === "Escape" && canLeave("setup")) setSetupOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [setupOpen, canLeave]);
+
   const { unlocked, role } = auth;
   const { wedding, weddingEvents, eventRsvps, duplicates } = config;
   const { guests, loading, guestLoadError, syncing, syncFail } = guestStore;
 
   const handleSignOut = () => {
+    if (!canLeave("page")) return;
     auth.signOut(() => {
       setMode("planning");
       setView("rsvp");
@@ -158,6 +171,7 @@ export default function WeddingTracker() {
   }, [unlocked, loadSubmissions]);
 
   const switchMode = (newMode) => {
+    if (!canLeave("page")) return;
     setMode(newMode);
     setView(newMode === "planning" ? "rsvp" : "guests");
   };
@@ -431,63 +445,63 @@ export default function WeddingTracker() {
       <div className="view-tabs">
         {mode === "planning" ? (
           <>
-            <button className={`view-tab ${view === "rsvp" ? "active" : ""}`} onClick={() => setView("rsvp")}>
+            <button className={`view-tab ${view === "rsvp" ? "active" : ""}`} onClick={() => openView("rsvp")}>
               <Icon.Mail /> RSVP
             </button>
-            <button className={`view-tab ${view === "seating" ? "active" : ""}`} onClick={() => setView("seating")}>
+            <button className={`view-tab ${view === "seating" ? "active" : ""}`} onClick={() => openView("seating")}>
               <Icon.Users /> Seating Plan
             </button>
-            <button className={`view-tab ${view === "wedding-page" ? "active" : ""}`} onClick={() => setView("wedding-page")}>
+            <button className={`view-tab ${view === "wedding-page" ? "active" : ""}`} onClick={() => openView("wedding-page")}>
               <Icon.Star /> Wedding Page
             </button>
-            <button className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`} onClick={() => setView("wishes-wrapped")}>
+            <button className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`} onClick={() => openView("wishes-wrapped")}>
               ✨ Wishes Wrapped
             </button>
             {role === "couple" && (
-              <button className={`view-tab ${view === "budget" ? "active" : ""}`} onClick={() => setView("budget")}>
+              <button className={`view-tab ${view === "budget" ? "active" : ""}`} onClick={() => openView("budget")}>
                 💰 Budget
               </button>
             )}
             {role === "couple" && (
-              <button className={`view-tab ${view === "checklist" ? "active" : ""}`} onClick={() => setView("checklist")}>
+              <button className={`view-tab ${view === "checklist" ? "active" : ""}`} onClick={() => openView("checklist")}>
                 ✅ Checklist
               </button>
             )}
             {role === "couple" && (
-              <button className={`view-tab ${view === "photowall" ? "active" : ""}`} onClick={() => setView("photowall")}>
+              <button className={`view-tab ${view === "photowall" ? "active" : ""}`} onClick={() => openView("photowall")}>
                 📸 Photowall
               </button>
             )}
-            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => setView("runsheet")}>
+            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
               📋 Runsheet
             </button>
           </>
         ) : (
           <>
-            <button className={`view-tab ${view === "guests" ? "active" : ""}`} onClick={() => setView("guests")}>
+            <button className={`view-tab ${view === "guests" ? "active" : ""}`} onClick={() => openView("guests")}>
               <Icon.Check /> Guest List
             </button>
-            <button className={`view-tab ${view === "tables" ? "active" : ""}`} onClick={() => setView("tables")}>
+            <button className={`view-tab ${view === "tables" ? "active" : ""}`} onClick={() => openView("tables")}>
               <Icon.Table /> Tables
             </button>
             {ANGBAO_ENABLED && !isDemoMode && role !== "helper" && (
-              <button className={`view-tab ${view === "submissions" ? "active" : ""}`} onClick={() => setView("submissions")}>
+              <button className={`view-tab ${view === "submissions" ? "active" : ""}`} onClick={() => openView("submissions")}>
                 <Icon.Upload /> Submissions
                 {pendingSubs > 0 && <span className="sub-pill">{pendingSubs}</span>}
               </button>
             )}
-            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => setView("runsheet")}>
+            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
               📋 Runsheet
             </button>
             {PHOTOWALL_ENABLED && (
-              <button className={`view-tab ${view === "photowall-live" ? "active" : ""}`} onClick={() => setView("photowall-live")}>
+              <button className={`view-tab ${view === "photowall-live" ? "active" : ""}`} onClick={() => openView("photowall-live")}>
                 📸 Photowall
               </button>
             )}
             <button
               className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`}
               onClick={() => {
-                setView("wishes-wrapped");
+                openView("wishes-wrapped");
                 if (role === "helper" && !isDemoMode) {
                   sb.getWishesGuests().then(setWishesGuests).catch(() => syncFail("Could not load wishes — check connection"));
                 }
@@ -631,7 +645,7 @@ export default function WeddingTracker() {
               onSaveFloorplans={config.saveFloorplans}
             />
           ) : view === "wedding-page" ? (
-            <WeddingPageTab wedding={wedding} onSave={config.saveWeddingPage} showToast={showToast} />
+            <WeddingPageTab wedding={wedding} onSave={config.saveWeddingPage} onUnsavedChange={reportUnsaved} showToast={showToast} />
           ) : view === "wishes-wrapped" ? (
             <WishesWrappedTab guests={role === "helper" ? (wishesGuests || []) : guests} wedding={wedding} />
           ) : view === "photowall-live" && PHOTOWALL_ENABLED ? (
@@ -701,13 +715,13 @@ export default function WeddingTracker() {
       />
 
       {setupOpen && (
-        <div className="setup-modal-overlay" onClick={() => setSetupOpen(false)}>
+        <div className="setup-modal-overlay" onClick={closeSetup}>
           <div className="setup-modal" onClick={(e) => e.stopPropagation()}>
             <div className="setup-modal-hd">
               <div className="setup-modal-hd-title">
                 {wedding === null ? "👋 Set up your wedding" : "Wedding Setup"}
               </div>
-              <button className="setup-modal-close" onClick={() => setSetupOpen(false)}>
+              <button className="setup-modal-close" aria-label="Close" onClick={closeSetup}>
                 <Icon.X />
               </button>
             </div>
@@ -717,6 +731,7 @@ export default function WeddingTracker() {
                 events={weddingEvents}
                 onSaveEvents={config.saveEvents}
                 onSave={async (nextForm) => { const ok = await config.saveWedding(nextForm); if (ok) setSetupOpen(false); }}
+                onUnsavedChange={reportUnsaved}
                 showToast={showToast}
               />
             </Suspense>

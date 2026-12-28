@@ -100,6 +100,8 @@ export default {
   "rsvp.name.clearAria": "清除名字选择",
   "rsvp.searching": "搜索中…",
   "rsvp.noMatch": "找不到匹配的名字 — 请检查拼写或联系新人",
+  "rsvp.searchFailed": "暂时无法搜索 — 请检查网络连接后重试。",
+  "rsvp.searchRetry": "重试",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "回复密码 (PIN)",

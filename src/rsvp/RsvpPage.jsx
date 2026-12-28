@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { sb, isDemoMode } from "../lib/supabase.js";
 import { cleanName, cleanNotes, cleanParty, cleanRelationshipGroup, cleanFriendSubgroup, cleanEmail, cleanSpeech } from "../lib/validation.js";
@@ -15,6 +15,7 @@ import { coupleName, partyOrder } from "../lib/coupleName.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
 import { formatDate } from "./rsvpFormat.js";
 import { ConfirmationView, RsvpClosedNotice } from "./RsvpStatusViews.jsx";
+import FieldError from "./FieldError.jsx";
 import NameSearchField from "./NameSearchField.jsx";
 import { SmartEventsSection, LegacyAttendanceSection } from "./RsvpAttendanceSections.jsx";
 import "./RsvpPage.css";
@@ -83,7 +84,8 @@ export default function RsvpPage() {
   const [plusOneNames, setPlusOneNames] = useState([]);
   const [closerTo, setCloserTo] = useState("");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""); // "" or { field, text }
+  const formRef = useRef(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(!!urlToken);
@@ -229,25 +231,40 @@ export default function RsvpPage() {
     setNameQuery("");
   }
 
+  // Shown at the question it is about ("submit" sits by the button), as the form is
+  // longer than a phone screen.
+  const fail = (field, key) => setError({ field, text: t(key) });
+  const failFromServer = (key) => fail(key === "rsvp.err.pinInvalid" ? "pin" : "submit", key);
+
+  useEffect(() => {
+    if (!error || error.field === "submit") return;
+    const message = formRef.current?.querySelector(".rsvp-error");
+    message?.closest(".rsvp-event-card, .rsvp-field")
+      ?.querySelector("input:not([readonly]), button")?.focus({ preventScroll: true });
+    message?.scrollIntoView?.({ block: "center" });
+  }, [error]);
+
   const submit = async (e) => {
     e.preventDefault();
-    if (rsvpLocked) { setError(t("rsvp.err.deadlinePassed")); return; }
-    if (!isDemoMode && !activeToken && !openMode) { setError(t("rsvp.err.nameSelect")); return; }
-    if (isDemoMode && !name.trim()) { setError(t("rsvp.err.nameEnter")); return; }
+    if (rsvpLocked) { fail("submit", "rsvp.err.deadlinePassed"); return; }
+    if (!isDemoMode && !activeToken && !openMode) { fail("name", "rsvp.err.nameSelect"); return; }
+    if (isDemoMode && !name.trim()) { fail("name", "rsvp.err.nameEnter"); return; }
     if (openMode) {
-      if (!cleanName(name)) { setError(t("rsvp.err.nameEnter")); return; }
-      if (!cleanPin(pin)) { setError(t("rsvp.err.pinRequired")); return; }
+      if (!cleanName(name)) { fail("name", "rsvp.err.nameEnter"); return; }
+      if (!cleanPin(pin)) { fail("pin", "rsvp.err.pinRequired"); return; }
     }
-    if (attending === null) { setError(t("rsvp.err.attendingSelect")); return; }
+    if (attending === null) { fail("attending", "rsvp.err.attendingSelect"); return; }
     if (attending) {
       if (useSmartForm && !primaryAnsweredAllEvents(attendance, PRIMARY_KEY, visibleEvents)) {
-        setError(t("rsvp.err.answerAllEvents")); return;
+        const unanswered = visibleEvents.find((ev) => !attendance[PRIMARY_KEY]?.[ev.id]);
+        fail(`event-${unanswered?.id}`, "rsvp.err.answerAllEvents"); return;
       }
       if (useSmartForm && everyEventDeclined(attendance, bodies, visibleEvents)) {
-        setError(t("rsvp.err.noEventChosen")); return;
+        fail("events", "rsvp.err.noEventChosen"); return;
       }
-      if (!cleanEmail(email)) { setError(t("rsvp.err.emailInvalid")); return; }
     }
+    // Optional when declining, but a mistyped one would be dropped without a word.
+    if ((attending || email.trim()) && !cleanEmail(email)) { fail("email", "rsvp.err.emailInvalid"); return; }
     setError("");
     setSubmitting(true);
 
@@ -266,7 +283,7 @@ export default function RsvpPage() {
           p_pin: cleanPin(pin),
         });
         if (!res?.token) {
-          setError(t(registerResultErrorKey(res?.error)));
+          failFromServer(registerResultErrorKey(res?.error));
           return;
         }
         token = res.token;
@@ -311,7 +328,7 @@ export default function RsvpPage() {
       setDone(true);
     } catch (err) {
       console.error("[RSVP] submit error:", err);
-      setError(t(openRsvpErrorKey(err?.message)));
+      failFromServer(openRsvpErrorKey(err?.message));
     } finally {
       setSubmitting(false);
     }
@@ -358,7 +375,7 @@ export default function RsvpPage() {
         ) : rsvpLocked ? (
           <RsvpClosedNotice deadline={wedding?.rsvp_deadline} />
         ) : (
-          <form onSubmit={submit}>
+          <form ref={formRef} onSubmit={submit} noValidate>
             {isDemoMode && <div className="demo-badge">{t("rsvp.demoBadge")}</div>}
 
             <NameSearchField
@@ -373,6 +390,7 @@ export default function RsvpPage() {
               onSelectGuest={selectGuest}
               onClearSelection={clearNameSelection}
               onClearError={() => setError("")}
+              error={error}
             />
 
             {openMode && (
@@ -386,6 +404,7 @@ export default function RsvpPage() {
                   autoComplete="off"
                   onChange={(e) => { setPin(e.target.value); setError(""); }}
                 />
+                <FieldError error={error} field="pin" />
               </div>
             )}
 
@@ -398,6 +417,7 @@ export default function RsvpPage() {
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setError(""); }}
               />
+              <FieldError error={error} field="email" />
             </div>
 
             <div className="rsvp-field">
@@ -418,6 +438,7 @@ export default function RsvpPage() {
                   {t("rsvp.attending.no")}
                 </button>
               </div>
+              <FieldError error={error} field="attending" />
             </div>
 
             <div className="rsvp-field">
@@ -478,6 +499,7 @@ export default function RsvpPage() {
                 visibleEvents={visibleEvents}
                 bodies={bodies}
                 attendance={attendance}
+                error={error}
                 eventMeals={eventMeals}
                 onBodyStatusChange={setBodyStatus}
                 onBodyMealChange={setBodyMeal}
@@ -522,9 +544,8 @@ export default function RsvpPage() {
               />
             </div>
 
-            {error && <div className="rsvp-error">{error}</div>}
-
             <div className="rsvp-submit-wrap">
+              <FieldError error={error} field="submit" />
               <button type="submit" className="rsvp-submit" disabled={submitting}>
                 {submitting ? t("rsvp.submitting") : t("rsvp.submit")}
               </button>

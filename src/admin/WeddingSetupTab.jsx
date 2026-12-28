@@ -70,7 +70,36 @@ function toDraft(e) {
   };
 }
 
-export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEvents, showToast }) {
+// The form's fields as saved.
+function formValues(wedding) {
+  return {
+    bride_name: wedding.bride_name || "",
+    groom_name: wedding.groom_name || "",
+    wedding_date: wedding.wedding_date || "",
+    venue_name: wedding.venue_name || "",
+    venue_address: wedding.venue_address || "",
+    ceremony_time: wedding.ceremony_time || "",
+    dinner_time: wedding.dinner_time || "",
+    tea_ceremony_time: wedding.tea_ceremony_time || "",
+    enable_smart_rsvp: !!wedding.enable_smart_rsvp,
+    primary_meal_event_id: wedding.primary_meal_event_id || "",
+    enable_open_rsvp: !!wedding.enable_open_rsvp,
+    rsvp_pin: wedding.rsvp_pin || "",
+    enable_photowall: !!wedding.enable_photowall,
+    photowall_pin: wedding.photowall_pin || "",
+    name_order: cleanNameOrder(wedding.name_order),
+    plus_one_limits: plusOneLimits(wedding.plus_one_limits),
+    speech_groups: speechGroups(wedding.speech_groups),
+  };
+}
+
+// Leaves out what isn't an edit: row keys, and the order groups were ticked in.
+const comparable = (form, events) => JSON.stringify([
+  { ...form, speech_groups: speechGroups(form.speech_groups) },
+  events.map((e) => ({ ...e, _key: undefined })),
+]);
+
+export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEvents, onUnsavedChange, showToast }) {
   const [form, setForm] = useState(blankForm);
   const [draftEvents, setDraftEvents] = useState([]);
   const [transLocale, setTransLocale] = useState(""); // "" = editing English only
@@ -78,25 +107,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
   useEffect(() => {
     if (wedding) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setForm({
-        bride_name: wedding.bride_name || "",
-        groom_name: wedding.groom_name || "",
-        wedding_date: wedding.wedding_date || "",
-        venue_name: wedding.venue_name || "",
-        venue_address: wedding.venue_address || "",
-        ceremony_time: wedding.ceremony_time || "",
-        dinner_time: wedding.dinner_time || "",
-        tea_ceremony_time: wedding.tea_ceremony_time || "",
-        enable_smart_rsvp: !!wedding.enable_smart_rsvp,
-        primary_meal_event_id: wedding.primary_meal_event_id || "",
-        enable_open_rsvp: !!wedding.enable_open_rsvp,
-        rsvp_pin: wedding.rsvp_pin || "",
-        enable_photowall: !!wedding.enable_photowall,
-        photowall_pin: wedding.photowall_pin || "",
-        name_order: cleanNameOrder(wedding.name_order),
-        plus_one_limits: plusOneLimits(wedding.plus_one_limits),
-        speech_groups: speechGroups(wedding.speech_groups),
-      });
+      setForm(formValues(wedding));
     }
   }, [wedding]);
 
@@ -105,6 +116,13 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraftEvents(Array.isArray(events) ? events.map(toDraft) : []);
   }, [events]);
+
+  const isUnsaved = wedding !== undefined
+    && comparable(form, draftEvents) !== comparable(wedding ? formValues(wedding) : blankForm, (events || []).map(toDraft));
+  useEffect(() => {
+    onUnsavedChange?.("setup", isUnsaved);
+    return () => onUnsavedChange?.("setup", false);
+  }, [isUnsaved, onUnsavedChange]);
 
   if (wedding === undefined) {
     return (

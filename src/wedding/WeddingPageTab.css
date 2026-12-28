@@ -206,7 +206,12 @@
 .wpt-theme-sub  { font-size: 11px; color: var(--brown); opacity: 0.6; margin-top: 2px; }
 
 /* Save button */
-.wpt-save-row { display: flex; justify-content: flex-end; padding-top: 4px; }
+.wpt-save-row {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+  padding: 12px 0; background: var(--cream); border-top: 1px solid rgba(201,168,76,0.25);
+}
+.wpt-unsaved { font-size: 13px; color: var(--brown); }
 .wpt-btn-gold {
   padding: 11px 28px; border-radius: 10px; border: none;
   background: var(--gold); color: white; cursor: pointer;

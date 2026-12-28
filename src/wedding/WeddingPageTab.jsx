@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { normalizeSectionPhotos } from "../lib/sectionPhotos.js";
 import { normalizeFocalPoint } from "../lib/heroFocalPoint.js";
 import { coupleParts, partyOrder } from "../lib/coupleName.js";
@@ -47,7 +47,35 @@ function buildCustomQA(funQa) {
   }));
 }
 
-export default function WeddingPageTab({ wedding, onSave, showToast }) {
+// The form's fields as saved.
+function formValues(wedding) {
+  return {
+    slug: wedding.slug || defaultSlug(wedding),
+    loveStory: wedding.love_story || "",
+    dresscode: wedding.dress_code || "",
+    heroUrl: wedding.hero_image_url || "",
+    heroFocalPoint: normalizeFocalPoint(wedding.hero_focal_point),
+    rsvpDeadline: wedding.rsvp_deadline || "",
+    lockAfterDeadline: !!wedding.lock_rsvp_after_deadline,
+    weddingTimezone: wedding.wedding_timezone || DEFAULT_TIMEZONE,
+    mealOptions: wedding.meal_options || "",
+    gettingThere: wedding.getting_there || "",
+    smokingNotice: wedding.smoking_notice || "",
+    parkingNotice: wedding.parking_notice || "",
+    extraNotice: wedding.extra_notice || "",
+    isPublished: wedding.is_published || false,
+    pageTheme: wedding.theme || "minimal",
+    enableFunRsvpOptions: wedding.enable_fun_rsvp_options || false,
+    customQA: buildCustomQA(wedding.fun_qa),
+    translations: wedding.content_translations || {},
+    themeTokens: wedding.theme_tokens || {},
+    sectionPhotos: normalizeSectionPhotos(wedding.section_photos),
+  };
+}
+
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showToast }) {
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -72,31 +100,66 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
   const [sectionPhotos, setSectionPhotos] = useState(() => normalizeSectionPhotos(null));
   const [translations, setTranslations] = useState({});
 
+  const current = {
+    slug,
+    loveStory,
+    dresscode,
+    heroUrl,
+    heroFocalPoint,
+    rsvpDeadline,
+    lockAfterDeadline,
+    weddingTimezone,
+    mealOptions,
+    gettingThere,
+    smokingNotice,
+    parkingNotice,
+    extraNotice,
+    isPublished,
+    pageTheme,
+    enableFunRsvpOptions,
+    customQA,
+    translations,
+    themeTokens,
+    sectionPhotos,
+  };
+  const [saved, setSaved] = useState(null); // formValues the edits started from
+  const savedRef = useRef(null);
+
   useEffect(() => {
     if (!wedding) return;
-    const auto = defaultSlug(wedding);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSlug(wedding.slug || auto);
-    setLoveStory(wedding.love_story || "");
-    setDresscode(wedding.dress_code || "");
-    setHeroUrl(wedding.hero_image_url || "");
-    setHeroFocalPoint(normalizeFocalPoint(wedding.hero_focal_point));
-    setRsvpDeadline(wedding.rsvp_deadline || "");
-    setLockAfterDeadline(!!wedding.lock_rsvp_after_deadline);
-    setWeddingTimezone(wedding.wedding_timezone || DEFAULT_TIMEZONE);
-    setMealOptions(wedding.meal_options || "");
-    setGettingThere(wedding.getting_there || "");
-    setSmokingNotice(wedding.smoking_notice || "");
-    setParkingNotice(wedding.parking_notice || "");
-    setExtraNotice(wedding.extra_notice || "");
-    setIsPublished(wedding.is_published || false);
-    setPageTheme(wedding.theme || "minimal");
-    setEnableFunRsvpOptions(wedding.enable_fun_rsvp_options || false);
-    setCustomQA(buildCustomQA(wedding.fun_qa));
-    setTranslations(wedding.content_translations || {});
-    setThemeTokens(wedding.theme_tokens || {});
-    setSectionPhotos(normalizeSectionPhotos(wedding.section_photos));
+    const next = formValues(wedding);
+    const before = savedRef.current;
+    // Saving Wedding Setup also reloads the wedding: keep edits made here meanwhile.
+    const load = (key, set) => set((value) => (!before || sameValue(value, before[key]) ? next[key] : value));
+    load("slug", setSlug);
+    load("loveStory", setLoveStory);
+    load("dresscode", setDresscode);
+    load("heroUrl", setHeroUrl);
+    load("heroFocalPoint", setHeroFocalPoint);
+    load("rsvpDeadline", setRsvpDeadline);
+    load("lockAfterDeadline", setLockAfterDeadline);
+    load("weddingTimezone", setWeddingTimezone);
+    load("mealOptions", setMealOptions);
+    load("gettingThere", setGettingThere);
+    load("smokingNotice", setSmokingNotice);
+    load("parkingNotice", setParkingNotice);
+    load("extraNotice", setExtraNotice);
+    load("isPublished", setIsPublished);
+    load("pageTheme", setPageTheme);
+    load("enableFunRsvpOptions", setEnableFunRsvpOptions);
+    load("customQA", setCustomQA);
+    load("translations", setTranslations);
+    load("themeTokens", setThemeTokens);
+    load("sectionPhotos", setSectionPhotos);
+    savedRef.current = next;
+    setSaved(next);
   }, [wedding]);
+
+  const isUnsaved = !!saved && Object.keys(saved).some((key) => !sameValue(current[key], saved[key]));
+  useEffect(() => {
+    onUnsavedChange?.("page", isUnsaved);
+    return () => onUnsavedChange?.("page", false);
+  }, [isUnsaved, onUnsavedChange]);
 
   if (wedding === undefined) {
     return (
@@ -135,7 +198,9 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
       .map((item) => ({ id: item.id, q: item.q.trim(), answer: item.answer.trim() }));
 
     setSaving(true);
-    await onSave({
+    const before = savedRef.current;
+    savedRef.current = null; // everything here is being saved, so load it all back
+    const ok = await onSave({
       slug: slug.trim() || defaultSlug(wedding),
       love_story: loveStory.trim(),
       dress_code: dresscode.trim(),
@@ -157,6 +222,7 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
       theme_tokens: themeTokens,
       section_photos: sectionPhotos,
     });
+    if (ok === false) savedRef.current = before;
     setSaving(false);
   };
 
@@ -386,6 +452,7 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
 
       {/* ── SAVE ── */}
       <div className="wpt-save-row">
+        {isUnsaved && <span className="wpt-unsaved" role="status">Unsaved changes</span>}
         <button className="wpt-btn-gold" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save wedding page"}
         </button>

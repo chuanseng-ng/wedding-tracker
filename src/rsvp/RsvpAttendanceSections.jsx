@@ -1,4 +1,5 @@
 import { useLocale } from "../i18n/index.jsx";
+import FieldError from "./FieldError.jsx";
 import { mealOptions } from "../lib/mealOptions.js";
 import { formatEventTime, mealLabel } from "./rsvpFormat.js";
 
@@ -62,6 +63,7 @@ export function SmartEventsSection({
   visibleEvents,
   bodies,
   attendance,
+  error,
   eventMeals,
   onBodyStatusChange,
   onBodyMealChange,
@@ -109,6 +111,7 @@ export function SmartEventsSection({
           <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.6, margin: "2px 0 10px" }}>
             {t("rsvp.smart.hint")}
           </div>
+          <FieldError error={error} field="events" />
           {visibleEvents.map((ev) => (
             <div key={ev.id} className="rsvp-event-card">
               <div className="rsvp-event-hd">
@@ -152,6 +155,7 @@ export function SmartEventsSection({
                   </div>
                 );
               })}
+              <FieldError error={error} field={`event-${ev.id}`} />
             </div>
           ))}
         </div>

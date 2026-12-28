@@ -75,6 +75,7 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
   padding: 10px 13px; background: var(--red-soft);
   border-radius: 8px; border-left: 3px solid var(--red);
 }
+.rsvp-field .rsvp-error { margin: 8px 0 0; }
 
 .rsvp-submit {
   width: 100%; padding: 14px; border-radius: 50px; border: none;
@@ -159,6 +160,14 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
 .rsvp-suggestion-item:hover, .rsvp-suggestion-item.focused { background: rgba(201,168,76,0.07); }
 .rsvp-suggestion-empty {
   padding: 11px 14px; font-size: 13px; color: var(--brown); opacity: 0.5;
+}
+.rsvp-search-failed {
+  padding: 11px 14px; font-size: 14px; color: var(--red);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.rsvp-search-failed button {
+  flex-shrink: 0; min-height: 40px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+  border: 1.5px solid currentColor; background: white; color: inherit; font: inherit; font-weight: 500;
 }
 .rsvp-name-selected { position: relative; }
 .rsvp-name-clear {
