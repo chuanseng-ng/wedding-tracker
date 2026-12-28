@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "Select one…",
   "common.optional": "(optional)",
+  "common.sendGift": "Send a gift by PayNow",
   "common.language": "Language",
 
   // ── Wedding page ────────────────────────────────────────────────────────

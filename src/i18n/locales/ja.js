@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "選択してください…",
   "common.optional": "（任意）",
+  "common.sendGift": "PayNowでご祝儀を送る",
   "common.language": "言語",
 
   // ── Wedding page ────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "선택하세요…",
   "common.optional": "(선택 사항)",
+  "common.sendGift": "PayNow로 축의금 보내기",
   "common.language": "언어",
 
   // ── Wedding page ────────────────────────────────────────────────────────

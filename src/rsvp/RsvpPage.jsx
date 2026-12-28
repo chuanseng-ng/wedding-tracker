@@ -354,7 +354,7 @@ export default function RsvpPage() {
         <div className="rsvp-divider" />
 
         {configError && (
-          <div style={{ textAlign: "center", color: "var(--brown)", opacity: 0.7, fontSize: 13, marginBottom: 12 }}>
+          <div style={{ textAlign: "center", color: "var(--brown)", opacity: 0.8, fontSize: 13, marginBottom: 12 }}>
             {t("rsvp.configError")}
           </div>
         )}
@@ -362,7 +362,7 @@ export default function RsvpPage() {
         {tokenLoading ? (
           <div style={{ textAlign: "center", padding: "32px 0" }}>
             <div style={{ fontSize: 40, opacity: 0.65, animation: "rsvp-spin 1.2s linear infinite", display: "inline-block" }}>✦</div>
-            <div style={{ marginTop: 12, color: "var(--brown)", opacity: 0.7, fontSize: 13 }}>{t("rsvp.loading")}</div>
+            <div style={{ marginTop: 12, color: "var(--brown)", opacity: 0.8, fontSize: 13 }}>{t("rsvp.loading")}</div>
           </div>
         ) : done ? (
           <ConfirmationView
@@ -395,8 +395,9 @@ export default function RsvpPage() {
 
             {openMode && (
               <div className="rsvp-field">
-                <label className="rsvp-label">{t("rsvp.pin.label")}</label>
+                <label className="rsvp-label" htmlFor="rsvp-pin">{t("rsvp.pin.label")}</label>
                 <input
+                  id="rsvp-pin"
                   className="rsvp-input"
                   placeholder={t("rsvp.pin.placeholder")}
                   value={pin}
@@ -409,8 +410,9 @@ export default function RsvpPage() {
             )}
 
             <div className="rsvp-field">
-              <label className="rsvp-label">{t("rsvp.email.label")}</label>
+              <label className="rsvp-label" htmlFor="rsvp-email">{t("rsvp.email.label")}</label>
               <input
+                id="rsvp-email"
                 className="rsvp-input"
                 type="email"
                 placeholder={t("rsvp.email.placeholder")}
@@ -442,8 +444,9 @@ export default function RsvpPage() {
             </div>
 
             <div className="rsvp-field">
-              <label className="rsvp-label">{t("rsvp.rel.q")}</label>
+              <label className="rsvp-label" htmlFor="rsvp-rel">{t("rsvp.rel.q")}</label>
               <select
+                id="rsvp-rel"
                 className="rsvp-input"
                 value={relationshipGroup}
                 onChange={(e) => changeRelationship(e.target.value)}
@@ -457,8 +460,9 @@ export default function RsvpPage() {
 
             {relationshipGroup === "friends" && (
               <div className="rsvp-field">
-                <label className="rsvp-label">{t("rsvp.friend.q")}</label>
+                <label className="rsvp-label" htmlFor="rsvp-friend">{t("rsvp.friend.q")}</label>
                 <select
+                  id="rsvp-friend"
                   className="rsvp-input"
                   value={friendSubgroup}
                   onChange={(e) => setFriendSubgroup(e.target.value)}
@@ -532,11 +536,12 @@ export default function RsvpPage() {
             )}
 
             <div className="rsvp-field">
-              <label className="rsvp-label">
+              <label className="rsvp-label" htmlFor="rsvp-message">
                 {t("rsvp.message.label")}
-                <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
+                <span style={{ opacity: 0.8, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
               </label>
               <textarea
+                id="rsvp-message"
                 className="rsvp-input"
                 placeholder={t("rsvp.message.placeholder")}
                 value={message}

@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "请选择…",
   "common.optional": "（选填）",
+  "common.sendGift": "通过 PayNow 送上贺礼",
   "common.language": "语言",
 
   // ── Wedding page ────────────────────────────────────────────────────────

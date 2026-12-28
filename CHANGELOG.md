@@ -14,6 +14,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **A name search that fails says so**, with a *Try again* button, instead of telling the guest there is no match.
 - **Unsaved edits are no longer lost silently.** Leaving the Wedding Page tab, closing Wedding Setup or closing the browser tab asks first.
 
+- **Buttons and small labels are easier to read:** darker gold behind white text, stronger greys, and no text under 12px on the main screens.
+- iPhones no longer zoom in when a guest taps a field.
+- Fields are named for screen readers, and keyboard focus is visible everywhere.
+
+### Added
+
+- **Shared links show a preview.** WhatsApp, iMessage, Telegram and similar apps show your names, date and venue, and your hero photo once the wedding page is published. It uses the existing `SUPABASE_SERVICE_ROLE_KEY`; without it the preview is a plain "You're invited".
+- **Send a gift by PayNow** link at the bottom of the wedding page and after an RSVP, once `VITE_PAYNOW_MOBILE` is set. `VITE_SHOW_GIFT_LINK=false` leaves it out.
+
 ### Changed
 
 - *Save wedding page* stays in view while you scroll, and shows when there are unsaved changes.

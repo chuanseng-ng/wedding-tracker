@@ -513,8 +513,9 @@ export default function RsvpTab({
                 {editingId === g.id && (
                   <div className="rsvp-edit-panel">
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">RSVP Status</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-rsvp-status">RSVP Status</label>
                       <select
+                        id="rsvp-edit-rsvp-status"
                         className="rsvp-edit-select"
                         value={locks.status ? g.rsvp_status || "pending" : editForm.rsvp_status}
                         disabled={locks.status}
@@ -529,8 +530,9 @@ export default function RsvpTab({
                       {locks.status && <span className="rsvp-edit-hint">Set by the event answers below</span>}
                     </div>
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Meal Choice</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-meal-choice">Meal Choice</label>
                       <select
+                        id="rsvp-edit-meal-choice"
                         className="rsvp-edit-select"
                         value={locks.meal ? g.meal_choice || "" : editForm.meal_choice}
                         disabled={locks.meal}
@@ -547,8 +549,9 @@ export default function RsvpTab({
                       {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Email</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-email">Email</label>
                       <input
+                        id="rsvp-edit-email"
                         className="rsvp-edit-input"
                         type="email"
                         value={editForm.email}
@@ -559,8 +562,9 @@ export default function RsvpTab({
                       />
                     </div>
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Dietary Notes</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-dietary-notes">Dietary Notes</label>
                       <input
+                        id="rsvp-edit-dietary-notes"
                         className="rsvp-edit-input"
                         value={locks.meal ? g.dietary_notes || "" : editForm.dietary_notes}
                         disabled={locks.meal}
@@ -572,8 +576,9 @@ export default function RsvpTab({
                       {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Side</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-side">Side</label>
                       <select
+                        id="rsvp-edit-side"
                         className="rsvp-edit-select"
                         value={editForm.party}
                         onChange={(e) =>
@@ -586,8 +591,9 @@ export default function RsvpTab({
                       </select>
                     </div>
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Relationship</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-relationship">Relationship</label>
                       <select
+                        id="rsvp-edit-relationship"
                         className="rsvp-edit-select"
                         value={editForm.relationship_group}
                         onChange={(e) =>
@@ -601,8 +607,9 @@ export default function RsvpTab({
                     </div>
                     {editForm.relationship_group === "friends" && (
                       <div className="rsvp-edit-group">
-                        <label className="rsvp-edit-label">Friend Type</label>
+                        <label className="rsvp-edit-label" htmlFor="rsvp-edit-friend-type">Friend Type</label>
                         <select
+                          id="rsvp-edit-friend-type"
                           className="rsvp-edit-select"
                           value={editForm.friend_subgroup}
                           onChange={(e) =>
@@ -616,8 +623,9 @@ export default function RsvpTab({
                       </div>
                     )}
                     <div className="rsvp-edit-group">
-                      <label className="rsvp-edit-label">Wants to speak?</label>
+                      <label className="rsvp-edit-label" htmlFor="rsvp-edit-wants-to-speak">Wants to speak?</label>
                       <select
+                        id="rsvp-edit-wants-to-speak"
                         className="rsvp-edit-select"
                         value={editForm.wants_to_speak}
                         onChange={(e) =>

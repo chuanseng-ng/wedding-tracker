@@ -117,8 +117,8 @@ export function DdayTablesView({
               <div className="table-header">
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <div className="table-title">Table {tNum}</div>
-                  {tableSide[tNum] === "bride" && <span style={{ fontSize: "10px", background: "rgba(255,182,193,0.4)", color: "#c2185b", padding: "2px 8px", borderRadius: "20px", fontWeight: 500, letterSpacing: "0.05em" }}>💐 Bride</span>}
-                  {tableSide[tNum] === "groom" && <span style={{ fontSize: "10px", background: "rgba(173,198,255,0.4)", color: "#1565c0", padding: "2px 8px", borderRadius: "20px", fontWeight: 500, letterSpacing: "0.05em" }}>🤵 Groom</span>}
+                  {tableSide[tNum] === "bride" && <span style={{ fontSize: 12, background: "rgba(255,182,193,0.4)", color: "#c2185b", padding: "2px 8px", borderRadius: "20px", fontWeight: 500, letterSpacing: "0.05em" }}>💐 Bride</span>}
+                  {tableSide[tNum] === "groom" && <span style={{ fontSize: 12, background: "rgba(173,198,255,0.4)", color: "#1565c0", padding: "2px 8px", borderRadius: "20px", fontWeight: 500, letterSpacing: "0.05em" }}>🤵 Groom</span>}
                 </div>
                 <div className="table-count">{tArrived}/{tGuests.length} arrived</div>
               </div>

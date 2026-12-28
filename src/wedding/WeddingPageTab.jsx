@@ -163,7 +163,7 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
 
   if (wedding === undefined) {
     return (
-      <div style={{ padding: 40, textAlign: "center", color: "var(--brown)", opacity: 0.5 }}>Loading…</div>
+      <div style={{ padding: 40, textAlign: "center", color: "var(--brown)", opacity: 0.8 }}>Loading…</div>
     );
   }
 
@@ -237,10 +237,11 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         </div>
 
         <div className="wpt-field">
-          <label className="wpt-label">Page URL</label>
+          <label className="wpt-label" htmlFor="page-url">Page URL</label>
           <div className="wpt-url-row">
             <span className="wpt-url-prefix">{window.location.origin}/wedding/</span>
             <input
+              id="page-url"
               className="wpt-url-input"
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/--+/g, "-"))}
@@ -258,8 +259,8 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         </div>
 
         <div className="wpt-field">
-          <label className="wpt-label">RSVP Deadline <span className="wpt-label-opt">(optional)</span></label>
-          <input className="wpt-input" type="date" value={rsvpDeadline} onChange={(e) => setRsvpDeadline(e.target.value)} />
+          <label className="wpt-label" htmlFor="page-rsvp-deadline">RSVP Deadline <span className="wpt-label-opt">(optional)</span></label>
+          <input id="page-rsvp-deadline" className="wpt-input" type="date" value={rsvpDeadline} onChange={(e) => setRsvpDeadline(e.target.value)} />
         </div>
 
         {rsvpDeadline && (
@@ -289,11 +290,12 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         )}
 
         <div className="wpt-field">
-          <label className="wpt-label">
+          <label className="wpt-label" htmlFor="page-wedding-timezone">
             Wedding Timezone
             <span className="wpt-label-opt">(for calendar invites and the RSVP deadline)</span>
           </label>
           <select
+            id="page-wedding-timezone"
             className="wpt-select"
             value={weddingTimezone}
             onChange={(e) => setWeddingTimezone(e.target.value)}
@@ -308,8 +310,9 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         </div>
 
         <div className="wpt-field">
-          <label className="wpt-label">Meal Options <span className="wpt-label-opt">(comma-separated, shown on RSVP form; blank = Halal, Vegetarian, Normal)</span></label>
+          <label className="wpt-label" htmlFor="page-meal-options">Meal Options <span className="wpt-label-opt">(comma-separated, shown on RSVP form; blank = Halal, Vegetarian, Normal)</span></label>
           <input
+            id="page-meal-options"
             className="wpt-input"
             value={mealOptions}
             maxLength={200}
@@ -319,8 +322,9 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         </div>
 
         <div className="wpt-field">
-          <label className="wpt-label">Dress Code <span className="wpt-label-opt">(optional)</span></label>
+          <label className="wpt-label" htmlFor="page-dress-code">Dress Code <span className="wpt-label-opt">(optional)</span></label>
           <input
+            id="page-dress-code"
             className="wpt-input"
             value={dresscode}
             onChange={(e) => setDresscode(e.target.value)}
@@ -349,13 +353,14 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         <div className="wpt-card-sub">Tell guests how you met. Leave blank to hide this section.</div>
         <textarea
           className="wpt-textarea"
+          aria-label="Your story"
           style={{ minHeight: 140 }}
           value={loveStory}
           onChange={(e) => setLoveStory(e.target.value)}
           placeholder="We met at a mutual friend's party in 2019. Wei Ming spilled a drink on Siew Yong's dress…"
           maxLength={5000}
         />
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.4, textAlign: "right", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, textAlign: "right", marginTop: 4 }}>
           {loveStory.length} / 5000
         </div>
       </div>
@@ -369,13 +374,14 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         </div>
         <textarea
           className="wpt-textarea"
+          aria-label="Getting there"
           style={{ minHeight: 120 }}
           value={gettingThere}
           onChange={(e) => setGettingThere(e.target.value)}
           placeholder={"By MRT: Alight at Orchard station (NS22), take Exit B and walk 5 minutes.\nBy car: Parking is available at [Car Park Name]. Enter via [Street Name].\nDrop-off: Use the main entrance on [Street]."}
           maxLength={2000}
         />
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.4, textAlign: "right", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, textAlign: "right", marginTop: 4 }}>
           {gettingThere.length} / 2000
         </div>
       </div>
@@ -386,8 +392,9 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
         <div className="wpt-card-sub">
           Optional notices shown on the RSVP form (only when attending). Leave a field blank to hide it.
         </div>
-        <label className="wpt-label">Parking notice</label>
+        <label className="wpt-label" htmlFor="page-parking-notice">Parking notice</label>
         <textarea
+          id="page-parking-notice"
           className="wpt-textarea"
           style={{ minHeight: 72 }}
           value={parkingNotice}
@@ -395,11 +402,12 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
           placeholder="e.g. Free parking at Basement 2; validate your ticket at the reception table."
           maxLength={500}
         />
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.4, textAlign: "right", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, textAlign: "right", marginTop: 4 }}>
           {parkingNotice.length} / 500
         </div>
-        <label className="wpt-label" style={{ marginTop: 12 }}>Smoking notice</label>
+        <label className="wpt-label" htmlFor="page-smoking-notice" style={{ marginTop: 12 }}>Smoking notice</label>
         <textarea
+          id="page-smoking-notice"
           className="wpt-textarea"
           style={{ minHeight: 72 }}
           value={smokingNotice}
@@ -407,11 +415,12 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
           placeholder="e.g. Smoking is only permitted at the designated area outside the main lobby."
           maxLength={500}
         />
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.4, textAlign: "right", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, textAlign: "right", marginTop: 4 }}>
           {smokingNotice.length} / 500
         </div>
-        <label className="wpt-label" style={{ marginTop: 12 }}>Extra notice</label>
+        <label className="wpt-label" htmlFor="page-extra-notice" style={{ marginTop: 12 }}>Extra notice</label>
         <textarea
+          id="page-extra-notice"
           className="wpt-textarea"
           style={{ minHeight: 72 }}
           value={extraNotice}
@@ -419,7 +428,7 @@ export default function WeddingPageTab({ wedding, onSave, onUnsavedChange, showT
           placeholder="e.g. The ballroom is air-conditioned — bring a light jacket. Kids' corner available."
           maxLength={500}
         />
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.4, textAlign: "right", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, textAlign: "right", marginTop: 4 }}>
           {extraNotice.length} / 500
         </div>
       </div>

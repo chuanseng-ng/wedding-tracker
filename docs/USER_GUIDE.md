@@ -207,6 +207,7 @@ VITE_HELPER_EMAIL=helper@wedding.local   # bridal team account → D-Day control
 # Optional — enables the PayNow ang-bao page (Singapore). Not secret.
 VITE_PAYNOW_MOBILE=+6591234567            # the couple's PayNow-linked mobile
 VITE_PAYNOW_NAME=The Happy Couple         # name shown to guests
+VITE_SHOW_GIFT_LINK=true                  # "false" leaves the gift link off the wedding page and RSVP confirmation
 
 # Optional — set to "false" to hide all ang-bao tracking. Default on.
 VITE_ENABLE_ANGBAO=true
@@ -598,7 +599,7 @@ Guests can send a cash gift without any hassle: they open the public **#pay** pa
 
 > **Test with a real banking app (e.g. a S$0.01 transfer) before the wedding.**
 
-You can also share `https://your-site.vercel.app/#pay` directly with guests.
+Once `VITE_PAYNOW_MOBILE` is set, guests find the page through a **Send a gift by PayNow** link at the bottom of your wedding page and after they RSVP. To leave those links out, set `VITE_SHOW_GIFT_LINK=false` and redeploy. You can also share `https://your-site.vercel.app/pay` directly.
 
 ---
 

@@ -80,8 +80,9 @@ export function SmartEventsSection({
     <>
       {plusOneLimit > 0 && (
         <div className="rsvp-field">
-          <label className="rsvp-label">{t("rsvp.plus.q")}</label>
+          <label className="rsvp-label" htmlFor="rsvp-party-plus">{t("rsvp.plus.q")}</label>
           <select
+            id="rsvp-party-plus"
             className="rsvp-input"
             value={plusOneNames.length}
             onChange={(e) => onPlusOneCountChange(Number(e.target.value))}
@@ -108,7 +109,7 @@ export function SmartEventsSection({
       {visibleEvents.length > 0 && (
         <div className="rsvp-field">
           <span className="rsvp-label">{t("rsvp.smart.title")}</span>
-          <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.6, margin: "2px 0 10px" }}>
+          <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, margin: "2px 0 10px" }}>
             {t("rsvp.smart.hint")}
           </div>
           <FieldError error={error} field="events" />
@@ -143,6 +144,7 @@ export function SmartEventsSection({
                     {ev.requires_meal && st === "confirmed" && (
                       <select
                         className="rsvp-input rsvp-body-meal"
+                        aria-label={t("rsvp.meal.label")}
                         value={eventMeals[body.key]?.[ev.id] || ""}
                         onChange={(e) => onBodyMealChange(body.key, ev.id, e.target.value)}
                       >
@@ -162,11 +164,12 @@ export function SmartEventsSection({
       )}
 
       <div className="rsvp-field">
-        <label className="rsvp-label">
+        <label className="rsvp-label" htmlFor="rsvp-party-dietary">
           {t("rsvp.dietary.label")}
-          <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
+          <span style={{ opacity: 0.8, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
         </label>
         <input
+          id="rsvp-party-dietary"
           className="rsvp-input"
           placeholder={t("rsvp.dietary.placeholder")}
           value={dietary}
@@ -218,11 +221,12 @@ export function LegacyAttendanceSection({
         </div>
 
         <div className="rsvp-field">
-          <label className="rsvp-label">
+          <label className="rsvp-label" htmlFor="rsvp-party-dietary">
             {t("rsvp.dietary.label")}
-            <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
+            <span style={{ opacity: 0.8, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
           </label>
           <input
+            id="rsvp-party-dietary"
             className="rsvp-input"
             placeholder={t("rsvp.dietary.placeholder")}
             value={dietary}
@@ -234,8 +238,9 @@ export function LegacyAttendanceSection({
 
         {plusOneLimit > 0 && (
           <div className="rsvp-field">
-            <label className="rsvp-label">{t("rsvp.plus.q")}</label>
+            <label className="rsvp-label" htmlFor="rsvp-party-plus">{t("rsvp.plus.q")}</label>
             <select
+              id="rsvp-party-plus"
               className="rsvp-input"
               value={plusOneNames.length}
               onChange={(e) => onPlusOneCountChange(Number(e.target.value))}

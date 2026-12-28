@@ -56,10 +56,11 @@ export default function NameSearchField({
 
   return (
     <div className="rsvp-field">
-      <label className="rsvp-label">{t("rsvp.name.label")}</label>
+      <label className="rsvp-label" htmlFor="rsvp-name">{t("rsvp.name.label")}</label>
 
       {isDemoMode || openMode ? (
         <input
+          id="rsvp-name"
           className="rsvp-input"
           placeholder={t("rsvp.name.placeholder")}
           value={name}
@@ -69,6 +70,7 @@ export default function NameSearchField({
       ) : activeToken ? (
         <div className={selectedToken ? "rsvp-name-selected" : ""}>
           <input
+          id="rsvp-name"
             className="rsvp-input"
             value={name}
             readOnly
@@ -83,6 +85,7 @@ export default function NameSearchField({
       ) : (
         <div className="rsvp-name-wrap">
           <input
+          id="rsvp-name"
             className="rsvp-input"
             placeholder={t("rsvp.name.searchPlaceholder")}
             value={nameQuery}
