@@ -578,6 +578,7 @@ The special Chinese styles apply to Simplified and Traditional Chinese. Japanese
 Good to know:
 
 - **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
+- **Venue in English.** If you have translated your venue or address, invites in other languages use the translation. Tick **Show venue and address in English** to use the English version instead, for example so guests can paste it into a map. A bilingual invite then shows the venue once.
 - The meal time comes from **Meal time** in Wedding Setup and is left out if that isn't set. Other event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
 - Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.
