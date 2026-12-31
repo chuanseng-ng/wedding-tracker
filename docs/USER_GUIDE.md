@@ -569,7 +569,7 @@ Digital invites are portrait PNG pictures with your names, wedding date, meal ti
 | Classic Serif · 宋体 | Fine serif, printed Song-style Chinese |
 | Calligraphy · 书法手写 | Flowing script, brush-written Chinese |
 | Kaiti · 典雅文楷 | Light, handwritten Kai |
-| Formal Kai · 端庄楷书 | Heavier printed Kai, like a traditional wedding card, with a book serif for English and numbers |
+| Formal Kai · 端庄楷书 | Heavier printed Kai, like a traditional wedding card, with a book serif for English and numbers. Gold flourishes sit between the names, around 与 or 與 on Chinese invites and & on others |
 | Editorial · 现代优雅 | Capitals and modern Chinese display type |
 | Minimalist · 简约现代 | Plain sans-serif |
 
